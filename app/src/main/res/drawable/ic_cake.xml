@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@drawable/bg_circle_icon_light_pink"/>
+    <item android:drawable="@drawable/ic_gift" android:gravity="center" android:tint="@android:color/white"/>
+
+    <!-- Pink circle + gift glyph to represent Cakes/Desserts -->
+</layer-list>

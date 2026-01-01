@@ -39,37 +39,26 @@
                 android:text="Chọn hình ảnh sản phẩm"
                 android:textColor="@color/brown_700"
                 android:textStyle="bold"
-                android:layout_marginBottom="8dp"/>
+                android:layout_marginBottom="12dp"
+                android:textSize="16sp"/>
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:layout_marginBottom="16dp">
+                android:orientation="vertical"
+                android:layout_marginBottom="20dp"
+                android:background="@drawable/bg_button_outline_white"
+                android:padding="12dp"
+                app:backgroundTint="@android:color/transparent">
 
-                <!-- Spinner Chọn Ảnh -->
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical"
-                    android:background="@drawable/bg_button_outline_white"
-                    android:padding="4dp">
-
-                    <Spinner
-                        android:id="@+id/spinner_image_select"
-                        android:layout_width="match_parent"
-                        android:layout_height="48dp" />
-                </LinearLayout>
-
-                <!-- Image Preview -->
+                <!-- Image Preview Card -->
                 <androidx.cardview.widget.CardView
-                    android:layout_width="100dp"
-                    android:layout_height="100dp"
-                    android:layout_marginStart="16dp"
-                    app:cardCornerRadius="8dp"
-                    app:cardElevation="2dp">
+                    android:layout_width="160dp"
+                    android:layout_height="160dp"
+                    android:layout_gravity="center_horizontal"
+                    android:layout_marginBottom="16dp"
+                    app:cardCornerRadius="12dp"
+                    app:cardElevation="6dp">
                     
                     <ImageView
                         android:id="@+id/img_preview"
@@ -77,8 +66,42 @@
                         android:layout_height="match_parent"
                         android:scaleType="centerCrop"
                         android:src="@drawable/ic_coffee_placeholder"
-                        android:contentDescription="Xem trước ảnh" />
+                        android:contentDescription="Xem trước ảnh sản phẩm" />
                 </androidx.cardview.widget.CardView>
+
+                <!-- Upload Progress -->
+                <ProgressBar
+                    android:id="@+id/progress_bar"
+                    android:layout_width="match_parent"
+                    android:layout_height="4dp"
+                    android:layout_marginBottom="12dp"
+                    style="@android:style/Widget.ProgressBar.Horizontal"
+                    android:visibility="gone"
+                    android:indeterminate="true" />
+
+                <!-- Paste Cloudinary URL button -->
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_paste_url"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:text="🔗 Dán URL Cloudinary"
+                    android:textColor="@color/brown_700"
+                    app:strokeColor="@color/brown_700"
+                    app:strokeWidth="2dp"
+                    app:cornerRadius="8dp"
+                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <!-- Helper text -->
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="💡 Mẹo: Dán link từ Cloudinary để hiển thị sản phẩm"
+                    android:textColor="@android:color/darker_gray"
+                    android:textSize="12sp"
+                    android:layout_marginTop="8dp"
+                    android:gravity="center" />
             </LinearLayout>
 
             <!-- Product Name -->
@@ -121,24 +144,35 @@
                 android:layout_height="wrap_content"
                 android:text="Danh mục"
                 android:textColor="@color/brown_700"
-                android:layout_marginBottom="4dp"
-                android:layout_marginTop="4dp"/>
+                android:textStyle="bold"
+                android:layout_marginBottom="8dp"
+                android:textSize="16sp"/>
 
-            <LinearLayout
+            <androidx.cardview.widget.CardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
                 android:layout_marginBottom="16dp"
-                android:background="@drawable/bg_button_outline_white" 
-                android:padding="4dp">
+                app:cardCornerRadius="8dp"
+                app:cardElevation="2dp">
 
                 <Spinner
                     android:id="@+id/spinner_category"
                     android:layout_width="match_parent"
-                    android:layout_height="48dp" />
-            </LinearLayout>
+                    android:layout_height="48dp"
+                    android:padding="12dp"
+                    android:background="@android:color/white" />
+            </androidx.cardview.widget.CardView>
 
             <!-- Product Description -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Mô tả sản phẩm"
+                android:textColor="@color/brown_700"
+                android:textStyle="bold"
+                android:layout_marginBottom="8dp"
+                android:textSize="16sp"/>
+
             <com.google.android.material.textfield.TextInputLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -151,29 +185,25 @@
                     android:id="@+id/et_product_description"
                     android:layout_width="match_parent"
                     android:layout_height="120dp"
-                    android:hint="Mô tả sản phẩm"
+                    android:hint="Nhập mô tả chi tiết sản phẩm..."
                     android:gravity="top"
-                    android:inputType="textMultiLine" />
+                    android:inputType="textMultiLine"
+                    android:textSize="14sp" />
             </com.google.android.material.textfield.TextInputLayout>
 
             <!-- Save Button -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn_save_product"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
+                android:layout_height="52dp"
                 android:paddingVertical="12dp"
-                android:text="Lưu Sản Phẩm"
+                android:text="💾 Lưu Sản Phẩm"
                 android:backgroundTint="@color/brown_700"
                 app:cornerRadius="8dp"
                 android:textColor="@android:color/white"
-                android:textSize="16sp" />
-
-            <ProgressBar
-                android:id="@+id/progress_bar"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center"
-                android:visibility="gone" />
+                android:textSize="16sp"
+                android:textStyle="bold"
+                android:layout_marginBottom="16dp" />
 
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>

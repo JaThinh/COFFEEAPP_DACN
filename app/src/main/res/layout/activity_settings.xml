@@ -8,23 +8,7 @@
     android:background="#FDF8F2"
     tools:context=".UI.settings.SettingsActivity">
 
-    <!-- Toolbar -->
-    <androidx.appcompat.widget.Toolbar
-        android:id="@+id/toolbar"
-        android:layout_width="match_parent"
-        android:layout_height="?attr/actionBarSize"
-        android:background="@android:color/transparent"
-        app:navigationIcon="@drawable/ic_back">
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center"
-            android:text="Cài đặt"
-            android:textSize="20sp"
-            android:textStyle="bold"
-            android:textColor="@color/coffee_brown" />
-    </androidx.appcompat.widget.Toolbar>
+    <include layout="@layout/include_toolbar" />
 
     <ScrollView
         android:layout_width="match_parent"

@@ -3,6 +3,7 @@ package com.example.myapplication.UI.order;
 import android.os.Bundle;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager; // Cần thiết nếu dùng RecyclerView
+import com.example.myapplication.R;
 import com.example.myapplication.databinding.ActivityUserOrderDetailBinding; // Cần import binding class
 import com.example.myapplication.model.Order;
 import com.example.myapplication.model.CartItem; // Import CartItem
@@ -24,6 +25,16 @@ public class UserOrderDetailActivity extends AppCompatActivity {
         binding = ActivityUserOrderDetailBinding.inflate(getLayoutInflater()); // Khởi tạo binding
         setContentView(binding.getRoot());
 
+        androidx.appcompat.widget.Toolbar toolbar = findViewById(R.id.toolbar);
+        if (toolbar != null) {
+            setSupportActionBar(toolbar);
+            if (getSupportActionBar() != null) {
+                getSupportActionBar().setDisplayHomeAsUpEnabled(true);
+                getSupportActionBar().setTitle("Chi tiết đơn hàng");
+            }
+            toolbar.setNavigationOnClickListener(v -> finish());
+        }
+
         // Khởi tạo RecyclerView (nếu có)
         binding.rvOrderItems.setLayoutManager(new LinearLayoutManager(this));
 
@@ -43,24 +54,38 @@ public class UserOrderDetailActivity extends AppCompatActivity {
 
     private void displayOrderDetails() {
         if (order != null) {
-            // SỬA: Chuyển đổi timestamp (long) thành Date trước khi định dạng
+            // Hiển thị mã đơn hàng
+            binding.tvOrderId.setText("#" + order.getOrderId());
+            
+            // Hiển thị ngày đặt
             if (order.getTimestamp() != 0) {
                 binding.tvOrderDate.setText(formatDate(new Date(order.getTimestamp())));
+            } else if (order.getOrderDate() != 0) {
+                binding.tvOrderDate.setText(formatDate(new Date(order.getOrderDate())));
             }
 
-            binding.tvOrderId.setText("Mã đơn: " + order.getOrderId()); // Giả định bạn có tvOrderId
-            binding.tvOrderStatus.setText("Trạng thái: " + order.getStatus()); // Giả định bạn có tvOrderStatus
-            // ... Cập nhật các thông tin khác nếu có
+            // Hiển thị thông tin khách hàng
+            if (order.getCustomerName() != null && !order.getCustomerName().isEmpty()) {
+                binding.tvCustomerName.setText(order.getCustomerName());
+            }
+            
+            if (order.getPhoneNumber() != null && !order.getPhoneNumber().isEmpty()) {
+                binding.tvCustomerPhone.setText(order.getPhoneNumber());
+            }
+            
+            if (order.getShippingAddress() != null && !order.getShippingAddress().isEmpty()) {
+                binding.tvCustomerAddress.setText(order.getShippingAddress());
+            }
 
-            // Sửa lỗi: cannot find symbol getItems()
+            // Hiển thị tổng tiền
+            binding.tvTotalAmount.setText(String.format(Locale.getDefault(), "%,.0f đ", order.getTotalPrice()));
+            binding.tvSubtotal.setText(String.format(Locale.getDefault(), "%,.0f đ", order.getTotalPrice()));
+            binding.tvShippingFee.setText("0 đ");
+
+            // Hiển thị danh sách sản phẩm
             if (order.getCartItems() != null && !order.getCartItems().isEmpty()) {
-                // Giả định OrderDetailAdapter chỉ nhận Context và List<CartItem>
                 adapter = new OrderDetailAdapter(this, order.getCartItems());
-                // Sửa lỗi: package binding does not exist - đã được khắc phục khi import binding
                 binding.rvOrderItems.setAdapter(adapter);
-            } else {
-                // Xử lý trường hợp không có sản phẩm trong đơn hàng
-                // binding.tvNoItemsMessage.setVisibility(View.VISIBLE); // Ví dụ
             }
         }
     }

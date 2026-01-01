@@ -2,6 +2,8 @@ package com.example.myapplication.adapter;
 
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.Color; // Import thêm Color
+import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -70,6 +72,7 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         Message message = messageList.get(position);
 
         if (holder instanceof ProductMessageViewHolder) {
+            // --- XỬ LÝ TIN NHẮN SẢN PHẨM ---
             ProductMessageViewHolder productHolder = (ProductMessageViewHolder) holder;
             Product product = message.getProduct();
             
@@ -77,19 +80,24 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
                 productHolder.tvProductName.setText(product.getName());
                 productHolder.tvProductPrice.setText(String.format("%,.0f VND", product.getPrice()));
                 
-                // Load ảnh ưu tiên resource ID trước, sau đó đến URL
-                Object imageSource;
-                if (product.getImageResId() != 0) {
-                    imageSource = product.getImageResId();
+                String imageUrl = product.getProductImageUrl();
+                if (imageUrl != null) imageUrl = imageUrl.trim();
+                boolean looksLikeUrl = imageUrl != null && !imageUrl.isEmpty() && (imageUrl.startsWith("http") || imageUrl.contains("cloudinary.com"));
+                
+                if (looksLikeUrl) {
+                    Glide.with(context)
+                            .load(imageUrl)
+                            .placeholder(R.drawable.ic_coffee_placeholder)
+                            .error(R.drawable.ic_coffee_placeholder)
+                            .into(productHolder.ivProductImage);
                 } else {
-                    imageSource = product.getImageUrl();
+                    String fallbackUrl = pickFallbackImageUrl(product);
+                    Glide.with(context)
+                            .load(fallbackUrl)
+                            .placeholder(R.drawable.ic_coffee_placeholder)
+                            .error(R.drawable.ic_coffee_placeholder)
+                            .into(productHolder.ivProductImage);
                 }
-
-                Glide.with(context)
-                        .load(imageSource)
-                        .placeholder(R.drawable.ic_coffee)
-                        .error(R.drawable.ic_coffee)
-                        .into(productHolder.ivProductImage);
                         
                 productHolder.btnAddToCart.setOnClickListener(v -> {
                     addToCart(product);
@@ -97,57 +105,55 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
             }
 
         } else if (holder instanceof MessageViewHolder) {
+            // --- XỬ LÝ TIN NHẮN VĂN BẢN ---
             MessageViewHolder textHolder = (MessageViewHolder) holder;
             textHolder.messageTextView.setText(message.getContent());
 
             LinearLayout.LayoutParams params = (LinearLayout.LayoutParams) textHolder.messageTextView.getLayoutParams();
+            
+            // Kiểm tra người gửi để chỉnh Layout và Màu sắc
             if (message.getSenderId() != null && message.getSenderId().equals(localUserId)) {
-                params.gravity = android.view.Gravity.END;
+                // Tin nhắn của USER (Bên phải)
+                params.gravity = Gravity.END;
                 textHolder.messageTextView.setBackgroundResource(R.drawable.bubble_user);
+                textHolder.messageTextView.setTextColor(Color.WHITE); // Chữ trắng trên nền nâu
             } else {
-                params.gravity = android.view.Gravity.START;
+                // Tin nhắn của BOT (Bên trái)
+                params.gravity = Gravity.START;
                 textHolder.messageTextView.setBackgroundResource(R.drawable.bubble_bot);
+                textHolder.messageTextView.setTextColor(Color.BLACK); // Chữ đen trên nền sáng
             }
             textHolder.messageTextView.setLayoutParams(params);
         }
     }
     
     private void addToCart(Product product) {
-        // Tạo ID cho CartItem, ưu tiên ID thật của sản phẩm
         String productId = (product.getId() != null && !product.getId().isEmpty()) ? product.getId() : product.getName();
 
-        CartItem cartItem = new CartItem(
-                productId,
-                product.getName(),
-                product.getPrice(),
-                1,
-                "M",
-                "100%",
-                "100%",
-                null,
-                null
-        );
-        
-        // Xử lý ảnh cho CartItem
-        if (product.getImageResId() != 0) {
-             cartItem.setImageResId(product.getImageResId());
-        } else if (product.getImageUrl() != null) {
-             cartItem.setImageUrl(product.getImageUrl());
-        } else {
-             cartItem.setImageResId(R.drawable.ic_coffee); // Ảnh mặc định
+        String category = "";
+        if (product.getCategoryName() != null) {
+            category = product.getCategoryName();
+        } else if (product.getCategoryId() != null) {
+            category = product.getCategoryId();
         }
 
-        // Set category nếu có
-        if (product.getCategoryName() != null) {
-            cartItem.setCategory(product.getCategoryName());
-        } else if (product.getCategoryId() != null) {
-            cartItem.setCategory(product.getCategoryId());
-        }
+        // Tạo CartItem
+        CartItem cartItem = new CartItem(
+            productId,
+            product.getName(),
+            product.getPrice(),
+            1,
+            "M",        // Size mặc định
+            "100%",     // Sugar mặc định
+            "100%",     // Ice mặc định
+            "",         // Toppings trống
+            product.getProductImageUrl(),
+            category
+        );
 
         CartManager.getInstance().addToCart(cartItem);
         Toast.makeText(context, "Đã thêm " + product.getName() + " vào giỏ hàng!", Toast.LENGTH_SHORT).show();
         
-        // Chuyển sang màn hình Giỏ hàng
         Intent intent = new Intent(context, CartActivity.class);
         context.startActivity(intent);
     }
@@ -155,6 +161,24 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
     @Override
     public int getItemCount() {
         return messageList.size();
+    }
+
+    private String pickFallbackImageUrl(@NonNull Product product) {
+        String name = normalizeForSearch(product.getName());
+        String category = normalizeForSearch(product.getCategoryName());
+        if (name.contains("tra sua") || category.contains("tra sua")) return "https://res.cloudinary.com/dqdexwjxg/image/upload/v1766145086/ic_milktea_noaaqo.png";
+        if (name.contains("tra") || category.contains("tra")) return "https://res.cloudinary.com/dqdexwjxg/image/upload/v1766145097/ic_tea_image_1_vrela1.png";
+        if (name.contains("nuoc") || name.contains("ep") || name.contains("juice") || category.contains("nuoc")) return "https://res.cloudinary.com/dqdexwjxg/image/upload/v1766145097/ic_juice_u9ta8m.png";
+        if (name.contains("banh") || name.contains("cake") || category.contains("banh")) return "https://res.cloudinary.com/dqdexwjxg/image/upload/v1766145062/ic_cake_1_wosmwi.png";
+        if (name.contains("ca phe") || category.contains("ca phe")) return "https://res.cloudinary.com/dqdexwjxg/image/upload/v1766145075/ic_coffee_teyxac.png";
+        return "https://res.cloudinary.com/dqdexwjxg/image/upload/v1766145104/ic_placeholder5_fusgyj.png";
+    }
+
+    private String normalizeForSearch(String input) {
+        if (input == null) return "";
+        String lower = input.trim().toLowerCase(java.util.Locale.ROOT);
+        String normalized = java.text.Normalizer.normalize(lower, java.text.Normalizer.Form.NFD);
+        return normalized.replaceAll("\\p{InCombiningDiacriticalMarks}+", "");
     }
 
     public static class MessageViewHolder extends RecyclerView.ViewHolder {

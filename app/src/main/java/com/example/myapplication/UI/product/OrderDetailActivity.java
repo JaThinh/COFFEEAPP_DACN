@@ -23,7 +23,8 @@ public class OrderDetailActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_order_detail);
+        // Layout deleted - placeholder activity
+        setContentView(R.layout.activity_order_history);
 
         // detailUserName = findViewById(R.id.detail_user_name);
         // detailTimestamp = findViewById(R.id.detail_timestamp);

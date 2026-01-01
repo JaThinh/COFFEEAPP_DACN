@@ -23,6 +23,8 @@ public class Order implements Serializable {
     private String phoneNumber;
     private long timestamp;
     private double totalPrice;
+    // absorb extra DB field if present
+    private double shippingFee;
 
     public Order() {
     }
@@ -85,5 +87,7 @@ public class Order implements Serializable {
     public void setTimestamp(long timestamp) { this.timestamp = timestamp; }
     public double getTotalPrice() { return totalPrice; }
     public void setTotalPrice(double totalPrice) { this.totalPrice = totalPrice; }
+    public double getShippingFee() { return shippingFee; }
+    public void setShippingFee(double shippingFee) { this.shippingFee = shippingFee; }
 
 }

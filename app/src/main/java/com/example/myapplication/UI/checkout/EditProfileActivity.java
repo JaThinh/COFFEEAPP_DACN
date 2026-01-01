@@ -34,10 +34,10 @@ public class EditProfileActivity extends AppCompatActivity {
         }
         toolbar.setNavigationOnClickListener(v -> onBackPressed());
 
-        etName = findViewById(R.id.et_name);
-        etPhone = findViewById(R.id.et_phone);
-        etAddress = findViewById(R.id.et_address);
-        btnSaveProfile = findViewById(R.id.btn_save_profile);
+        etName = findViewById(R.id.etFullName);
+        etPhone = findViewById(R.id.etPhone);
+        etAddress = findViewById(R.id.etAddress);
+        btnSaveProfile = findViewById(R.id.btnSaveProfile);
 
         // Get current info and display it
         Intent intent = getIntent();

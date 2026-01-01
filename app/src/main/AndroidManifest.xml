@@ -5,6 +5,8 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
 
     <application
         android:name=".MyApplication"
@@ -17,10 +19,11 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.MyApplication"
         android:enableOnBackInvokedCallback="true"
+        android:requestLegacyExternalStorage="true"
+        android:usesCleartextTraffic="true"
         tools:targetApi="31"
         tools:replace="android:theme">
-        
-        <!-- Splash & Main -->
+
         <activity
             android:name=".UI.SplashActivity"
             android:exported="true"
@@ -31,17 +34,15 @@
             </intent-filter>
         </activity>
 
-        <!-- Intro Activity -->
         <activity
             android:name=".UI.IntroActivity"
             android:exported="false"
             android:theme="@style/Theme.AppCompat.NoActionBar"/>
-        
+
         <activity
             android:name=".UI.Home.HomeActivity"
             android:exported="false" />
-        
-        <!-- Login & Auth -->
+
         <activity
             android:name=".UI.Login.LoginActivity"
             android:exported="false" />
@@ -51,8 +52,7 @@
         <activity
             android:name=".UI.Login.ForgotPasswordActivity"
             android:exported="false" />
-            
-        <!-- Profile & Account -->
+
         <activity
             android:name=".UI.profile.ProfileActivity"
             android:exported="false" />
@@ -62,8 +62,7 @@
         <activity
             android:name=".UI.profile.AddressActivity"
             android:exported="false" />
-            
-        <!-- Product & Cart -->
+
         <activity
             android:name=".UI.product.ProductListActivity"
             android:exported="false" />
@@ -79,47 +78,46 @@
         <activity
             android:name=".UI.Cart.BillActivity"
             android:exported="false" />
-            
-        <!-- Order & Checkout -->
+
         <activity
             android:name=".UI.checkout.CheckoutActivity"
             android:exported="false" />
         <activity
             android:name=".UI.checkout.OrderConfirmationActivity"
             android:exported="false" />
-        <activity 
-            android:name=".UI.order.OrderSuccessActivity" 
+        <activity
+            android:name=".UI.order.OrderSuccessActivity"
             android:exported="false" />
         <activity
             android:name=".UI.order.OrderHistoryActivity"
             android:exported="false" />
-            
-        <!-- Support & Admin -->
+
         <activity
             android:name=".UI.support.ChatbotActivity"
             android:exported="false" />
-        <activity
-            android:name=".UI.support.SupportActivity"
-            android:exported="false" />
-            
-        <!-- ADMIN ACTIVITIES -->
+
         <activity
             android:name=".UI.admin.AdminHomeActivity"
             android:exported="false" />
         <activity
             android:name=".UI.admin.AdminDashboardActivity"
             android:exported="false" />
-            
-        <!-- ADMIN FUNCTIONALITIES -->
+
         <activity
             android:name=".UI.admin.ManageProductsActivity"
             android:exported="false" />
         <activity
             android:name=".UI.admin.ManageOrdersActivity"
             android:exported="false" />
+
+        <activity
+            android:name=".UI.admin.AdminCategoryActivity"
+            android:exported="false" />
+
         <activity
             android:name=".UI.admin.AdminCategoryListActivity"
             android:exported="false" />
+
         <activity
             android:name=".UI.admin.ManageUsersActivity"
             android:exported="false" />
@@ -129,31 +127,82 @@
         <activity
             android:name=".UI.admin.AdminOrdersActivity"
             android:exported="false" />
-            
-        <!-- Activity Thêm/Sửa sản phẩm -->
+
+        <activity
+            android:name=".UI.admin.AdminProductListActivity"
+            android:exported="false" />
+        <activity
+            android:name=".UI.admin.AdminOrderActivity"
+            android:exported="false" />
+        <activity
+            android:name=".UI.admin.AdminMaintainActivity"
+            android:exported="false" />
+
         <activity
             android:name=".UI.admin.AddEditProductActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize"/>
-        
-        <!-- Updated AdminOrderDetailActivity package path -->
+
+        <activity
+            android:name=".UI.admin.AdminAddCategoryActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".UI.admin.AdminEditCategoryActivity"
+            android:exported="false" />
+
         <activity
             android:name=".UI.admin.AdminOrderDetailActivity"
             android:exported="false" />
-            
+
         <activity
             android:name=".UI.qr.QRCodeActivity"
             android:exported="false" />
 
+        <activity
+            android:name=".UI.admin.AdminBannerActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".UI.admin.RevenueChartActivity"
+            android:exported="false"
+            android:theme="@style/Theme.AppCompat.Light.NoActionBar"/>
+
+        <activity
+            android:name=".UI.admin.RevenueReportActivity"
+            android:exported="false" />
+
+        <activity android:name=".UI.admin.AdminSupportListActivity" />
+
+        <activity android:name=".UI.support.SupportActivity"
+            android:exported="false"
+            android:label="Hỗ trợ khách hàng"
+            android:windowSoftInputMode="adjustResize"
+            android:theme="@style/Theme.AppCompat.Light.NoActionBar" />
+
+        <activity
+            android:name=".UI.admin.InvoiceActivity"
+            android:exported="false"
+            android:theme="@style/Theme.AppCompat.Light.NoActionBar"/>
+
         <service
             android:name=".service.NotificationListenerService"
-            android:exported="false"
+            android:exported="true"
             android:label="@string/app_name"
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
             <intent-filter>
                 <action android:name="android.service.notification.NotificationListenerService" />
             </intent-filter>
         </service>
-    </application>
 
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+    </application>
 </manifest>

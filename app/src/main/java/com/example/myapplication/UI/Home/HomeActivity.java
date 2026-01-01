@@ -1,6 +1,5 @@
 package com.example.myapplication.UI.Home;
 
-import android.animation.ObjectAnimator;
 import android.content.Intent;
 import android.os.Bundle;
 import android.os.Handler;
@@ -9,6 +8,7 @@ import android.view.View;
 import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
+
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.SearchView;
@@ -18,19 +18,19 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 import androidx.viewpager2.widget.ViewPager2;
+
 import com.example.myapplication.R;
 import com.example.myapplication.UI.Cart.CartActivity;
 import com.example.myapplication.UI.Detail.ProductDetailActivity;
-import com.example.myapplication.UI.support.ChatbotActivity;
 import com.example.myapplication.UI.profile.ProfileActivity;
 import com.example.myapplication.UI.settings.SettingsActivity;
+import com.example.myapplication.UI.support.ChatbotActivity;
 import com.example.myapplication.UI.support.SupportActivity;
 import com.example.myapplication.adapter.CategoryAdapter;
 import com.example.myapplication.adapter.ProductGridAdapter;
 import com.example.myapplication.adapter.SearchSuggestionAdapter;
 import com.example.myapplication.adapter.SliderAdapter;
 import com.example.myapplication.manager.CartManager;
-import com.example.myapplication.model.CartItem;
 import com.example.myapplication.model.Category;
 import com.example.myapplication.model.Product;
 import com.example.myapplication.model.ProductGrid;
@@ -51,7 +51,11 @@ import java.util.stream.Collectors;
 
 import me.relex.circleindicator.CircleIndicator3;
 
-public class HomeActivity extends AppCompatActivity implements ProductGridAdapter.OnProductGridClickListener, SliderAdapter.OnSliderClickListener, SearchSuggestionAdapter.OnSuggestionClickListener, CategoryAdapter.OnCategoryClickListener {
+public class HomeActivity extends AppCompatActivity implements 
+        ProductGridAdapter.OnProductGridClickListener, 
+        SliderAdapter.OnSliderClickListener, 
+        SearchSuggestionAdapter.OnSuggestionClickListener, 
+        CategoryAdapter.OnCategoryClickListener {
 
     private SwipeRefreshLayout swipeRefreshLayout;
     private ViewPager2 bannerViewPager;
@@ -63,13 +67,13 @@ public class HomeActivity extends AppCompatActivity implements ProductGridAdapte
     private SearchView searchView;
     private ShimmerFrameLayout shimmerViewContainer;
     private NestedScrollView mainContentScroll;
-    private TextView tvWelcomeMessage;
     private BottomNavigationView bottomNavigationView;
     private FloatingActionButton fabCart;
     
     private ImageView ivCart;
     private ImageView ivNotification;
     private TextView tvCartCount;
+    private TextView tvWelcomeMessage;
 
     private SliderAdapter sliderAdapter;
     private ProductGridAdapter productGridAdapter;
@@ -80,6 +84,12 @@ public class HomeActivity extends AppCompatActivity implements ProductGridAdapte
     private List<ProductGrid> allProductsList;
     private List<String> suggestionList;
     private List<Category> categoryList;
+
+    // Realtime Firebase listeners
+    private DatabaseReference categoryRefActive;
+    private ValueEventListener categoryListener;
+    private DatabaseReference productRefActive;
+    private ValueEventListener productListener;
 
     private final Runnable sliderRunnable = new Runnable() {
         @Override
@@ -143,14 +153,6 @@ public class HomeActivity extends AppCompatActivity implements ProductGridAdapte
 
         FloatingActionButton fabAI = findViewById(R.id.fab_ai_recommend);
         fabAI.setOnClickListener(v -> getAIRecommendation());
-        
-        fabAI.postDelayed(() -> {
-            ObjectAnimator rotate = ObjectAnimator.ofFloat(fabAI, "rotation", 0f, 15f, -15f, 10f, -10f, 0f);
-            rotate.setDuration(1200);
-            rotate.setRepeatMode(android.animation.ValueAnimator.RESTART);
-            rotate.setRepeatCount(1);
-            rotate.start();
-        }, 2000);
     }
 
     private void initEvents() {
@@ -169,20 +171,22 @@ public class HomeActivity extends AppCompatActivity implements ProductGridAdapte
         mainContentScroll.setVisibility(View.GONE);
 
         setupSlider();
-        setupCategoryRecycler(); 
-        loadMockProducts(); 
-        
-        uploadDataToFirebase();
+        setupCategoryRecycler();
+        // Tải dữ liệu thật từ Firebase (realtime)
+        attachCategoryListener();
+        attachProductListener();
+
+        // Không seed dữ liệu giả lên Firebase nữa
         
         swipeRefreshLayout.setRefreshing(false);
     }
 
     private void setupSlider() {
         sliderList = new ArrayList<>();
-        sliderList.add(new Slider(R.drawable.banner_khuyenmai1, "Khuyến mãi 1"));
-        sliderList.add(new Slider(R.drawable.banner_khuyenmai2, "Khuyến mãi 2"));
-        sliderList.add(new Slider(R.drawable.banner_khuyenmai3, "Khuyến mãi 3"));
-        sliderList.add(new Slider(R.drawable.banner_khuyenmai5, "Khuyến mãi 5"));
+        sliderList.add(new Slider("https://res.cloudinary.com/dqdexwjxg/image/upload/v1766145044/banner_khuyenmai1_qcldu8.png", "Khuyến mãi 1"));
+        sliderList.add(new Slider("https://res.cloudinary.com/dqdexwjxg/image/upload/v1766145043/banner_khuyenmai2_cz6fjg.png", "Khuyến mãi 2"));
+        sliderList.add(new Slider("https://res.cloudinary.com/dqdexwjxg/image/upload/v1766145044/banner_khuyenmai3_ejs4ki.png", "Khuyến mãi 3"));
+        sliderList.add(new Slider("https://res.cloudinary.com/dqdexwjxg/image/upload/v1766145043/banner_khuyenmai5_ktqxnw.png", "Khuyến mãi 5"));
 
         sliderAdapter = new SliderAdapter(this, sliderList, this);
         bannerViewPager.setAdapter(sliderAdapter);
@@ -200,72 +204,124 @@ public class HomeActivity extends AppCompatActivity implements ProductGridAdapte
 
     private void setupCategoryRecycler() {
         categoryList = new ArrayList<>();
-        categoryList.add(new Category("0", "Tất cả", "ic_category_all"));
-        categoryList.add(new Category("1", "Cà phê", "ic_category_coffee"));
-        categoryList.add(new Category("2", "Trà", "ic_category_tea"));
-        categoryList.add(new Category("3", "Sinh tố", "ic_category_smoothie"));
-        categoryList.add(new Category("4", "Bánh ngọt", "ic_category_pastry"));
+        // Thêm mục "Tất cả" mặc định
+        categoryList.add(new Category("ALL", "Tất cả", ""));
 
         categoryAdapter = new CategoryAdapter(this, categoryList, this);
         categoryRecyclerView.setLayoutManager(new LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false));
         categoryRecyclerView.setAdapter(categoryAdapter);
     }
 
-    private void filterProductsByCategory(String categoryName) {
+    private void attachCategoryListener() {
+        DatabaseReference primary = FirebaseDatabase.getInstance().getReference("categories");
+        DatabaseReference fallback = FirebaseDatabase.getInstance().getReference("category");
+
+        // Chọn ref hoạt động một lần, sau đó add realtime listener
+        primary.addListenerForSingleValueEvent(new ValueEventListener() {
+            @Override public void onDataChange(@NonNull DataSnapshot snapshot) {
+                detachListener(categoryRefActive, categoryListener);
+                categoryRefActive = (snapshot.exists() && snapshot.hasChildren()) ? primary : fallback;
+                categoryListener = new ValueEventListener() {
+                    @Override public void onDataChange(@NonNull DataSnapshot s) { bindCategories(s); }
+                    @Override public void onCancelled(@NonNull DatabaseError error) { }
+                };
+                categoryRefActive.addValueEventListener(categoryListener);
+            }
+            @Override public void onCancelled(@NonNull DatabaseError error) { /* ignore */ }
+        });
+    }
+
+    private void bindCategories(@NonNull DataSnapshot snapshot) {
+        // Giữ lại phần tử đầu tiên là "Tất cả"
+        Category all = categoryList.isEmpty() ? new Category("ALL", "Tất cả", "") : categoryList.get(0);
+        categoryList.clear();
+        categoryList.add(all);
+        for (DataSnapshot child : snapshot.getChildren()) {
+            Category c = child.getValue(Category.class);
+            if (c != null) {
+                c.setId(child.getKey());
+                if (c.getName() == null || c.getName().trim().isEmpty()) continue;
+                categoryList.add(c);
+            }
+        }
+        if (categoryAdapter != null) categoryAdapter.notifyDataSetChanged();
+    }
+
+    private void filterProductsByCategoryIdOrName(String categoryId, String categoryName) {
         List<ProductGrid> filteredList;
-        if (categoryName == null || categoryName.equals("Tất cả")) {
+        boolean showAll = categoryId == null || "ALL".equals(categoryId) || (categoryName != null && categoryName.equals("Tất cả"));
+        if (showAll) {
             filteredList = new ArrayList<>(allProductsList);
         } else {
             filteredList = allProductsList.stream()
-                    .filter(p -> categoryName.equals(p.getCategory()))
+                    .filter(p -> {
+                        String pid = p.getCategoryId();
+                        if (pid != null && !pid.isEmpty()) {
+                            return categoryId.equals(pid);
+                        }
+                        // Fallback legacy: match by category name if no ID present on item
+                        return categoryName != null && categoryName.equals(p.getCategory());
+                    })
                     .collect(Collectors.toList());
         }
         productGridAdapter.setProducts(filteredList);
     }
 
-    private void loadMockProducts() {
+    private void attachProductListener() {
         allProductsList.clear();
-        // Đảm bảo giá tiền là kiểu số (double/int), KHÔNG phải String
-        allProductsList.add(new ProductGrid("Cà phê Latte", "Hương vị Ý", 35000, R.drawable.ic_coffee, "Cà phê"));
-        allProductsList.add(new ProductGrid("Cà phê Đen", "Đậm đà tỉnh táo", 25000, R.drawable.ic_coffee_1, "Cà phê"));
-        allProductsList.add(new ProductGrid("Bạc Xỉu", "Ngọt ngào sữa đặc", 32000, R.drawable.ic_coffee_2, "Cà phê"));
-        allProductsList.add(new ProductGrid("Cà phê Sữa Đá", "Chuẩn vị Việt", 29000, R.drawable.ic_coffee_3, "Cà phê"));
-        allProductsList.add(new ProductGrid("Trà Sữa Trân Châu", "Dai ngon sần sật", 45000, R.drawable.ic_milktea, "Trà"));
-        allProductsList.add(new ProductGrid("Trà Thảo Mộc", "Thanh lọc cơ thể", 30000, R.drawable.ic_tea_image, "Trà"));
-        allProductsList.add(new ProductGrid("Trà Vải Nhiệt Đới", "Giải nhiệt mùa hè", 39000, R.drawable.ic_tea_image_1, "Trà"));
-        allProductsList.add(new ProductGrid("Sinh tố Dâu Tây", "Vitamin C tự nhiên", 40000, R.drawable.ic_strawberry, "Sinh tố"));
-        allProductsList.add(new ProductGrid("Sinh tố Bơ", "Béo ngậy bổ dưỡng", 42000, R.drawable.ic_placeholder5, "Sinh tố"));
-        allProductsList.add(new ProductGrid("Nước ép Cam", "Tăng sức đề kháng", 35000, R.drawable.ic_juice, "Sinh tố"));
-        allProductsList.add(new ProductGrid("Bánh Kem Dâu", "Ngọt ngào tình yêu", 45000, R.drawable.ic_cake, "Bánh ngọt"));
-        allProductsList.add(new ProductGrid("Bánh Tiramisu", "Vị cafe cacao", 48000, R.drawable.ic_cake_1, "Bánh ngọt"));
-        allProductsList.add(new ProductGrid("Bánh Croissant", "Vỏ giòn tan", 28000, R.drawable.ic_cake_2, "Bánh ngọt"));
+        DatabaseReference primary = FirebaseDatabase.getInstance().getReference("products");
+        DatabaseReference fallback = FirebaseDatabase.getInstance().getReference("Products");
 
-        productGridAdapter.setProducts(allProductsList);
-        
-        shimmerViewContainer.stopShimmer();
-        shimmerViewContainer.setVisibility(View.GONE);
-        mainContentScroll.setVisibility(View.VISIBLE);
-    }
-    
-    private void uploadDataToFirebase() {
-        DatabaseReference productsRef = FirebaseDatabase.getInstance().getReference("products");
-        productsRef.addListenerForSingleValueEvent(new ValueEventListener() {
-            @Override
-            public void onDataChange(@NonNull DataSnapshot snapshot) {
-                if (!snapshot.exists() || snapshot.getChildrenCount() == 0) {
-                    for (ProductGrid item : allProductsList) {
-                        String key = productsRef.push().getKey();
-                        if (key != null) {
-                            double price = parsePrice(String.valueOf(item.getPrice()));
-                            Product product = new Product(item.getName(), item.getDescription(), price, item.getImageResId(), item.getCategory());
-                            productsRef.child(key).setValue(product);
+        primary.addListenerForSingleValueEvent(new ValueEventListener() {
+            @Override public void onDataChange(@NonNull DataSnapshot snapshot) {
+                detachListener(productRefActive, productListener);
+                productRefActive = (snapshot.exists() && snapshot.hasChildren()) ? primary : fallback;
+                productListener = new ValueEventListener() {
+                    @Override
+                    public void onDataChange(@NonNull DataSnapshot snapshot) {
+                        allProductsList.clear();
+                        for (DataSnapshot data : snapshot.getChildren()) {
+                            Product p = data.getValue(Product.class);
+                            if (p == null) continue;
+                            if (p.getId() == null) p.setId(data.getKey());
+
+                            String name = safe(p.getName());
+                            String desc = safe(p.getDescription());
+                            double price = p.getPrice();
+                            String image = p.getProductImageUrl();
+
+                            String categoryName = safe(p.getCategoryName());
+                            if (categoryName.isEmpty()) {
+                                String tmp = data.child("category").getValue(String.class);
+                                categoryName = safe(tmp);
+                            }
+                            ProductGrid grid = new ProductGrid(name, desc, price, image, categoryName.isEmpty()?"Tất cả":categoryName);
+                            grid.setId(p.getId());
+                            // Prefer categoryId when available for robust filtering
+                            if (p.getCategoryId() != null && !p.getCategoryId().trim().isEmpty()) {
+                                grid.setCategoryId(p.getCategoryId().trim());
+                            }
+                            allProductsList.add(grid);
                         }
+                        productGridAdapter.setProducts(allProductsList);
+                        shimmerViewContainer.stopShimmer();
+                        shimmerViewContainer.setVisibility(View.GONE);
+                        mainContentScroll.setVisibility(View.VISIBLE);
                     }
-                }
+                    @Override public void onCancelled(@NonNull DatabaseError error) {
+                        shimmerViewContainer.stopShimmer();
+                        shimmerViewContainer.setVisibility(View.GONE);
+                        mainContentScroll.setVisibility(View.VISIBLE);
+                    }
+                };
+                productRefActive.addValueEventListener(productListener);
             }
-            @Override public void onCancelled(@NonNull DatabaseError error) {}
+            @Override public void onCancelled(@NonNull DatabaseError error) { /* ignore */ }
         });
     }
+    
+    // Helper
+    private String safe(String v) { return v == null ? "" : v.trim(); }
 
     private void setupSwipeToRefresh() {
         swipeRefreshLayout.setOnRefreshListener(this::loadAndDisplayData);
@@ -341,11 +397,30 @@ public class HomeActivity extends AppCompatActivity implements ProductGridAdapte
         mainContentScroll.smoothScrollTo(0, productRecyclerView.getTop());
     }
 
-    // --- Implementation of Interface Methods ---
-
     @Override
     public void onCategoryClick(Category category) {
-        filterProductsByCategory(category.getName());
+        filterProductsByCategoryIdOrName(category.getId(), category.getName());
+        Toast.makeText(this, "Đã chọn: " + category.getName(), Toast.LENGTH_SHORT).show();
+    }
+
+    @Override
+    public void onProductClick(ProductGrid product) {
+        Intent intent = new Intent(this, ProductDetailActivity.class);
+        intent.putExtra("PRODUCT_NAME", product.getName());
+        intent.putExtra("PRODUCT_PRICE", product.getPriceAsDouble());
+        intent.putExtra("PRODUCT_IMAGE_URL", product.getImageUrl());
+        intent.putExtra("PRODUCT_DESCRIPTION", product.getDescription());
+        startActivity(intent);
+    }
+    
+    @Override
+    public void onFavoriteClick(ProductGrid product, int position) {
+        Toast.makeText(this, "Đã thêm vào yêu thích: " + product.getName(), Toast.LENGTH_SHORT).show();
+    }
+    
+    @Override
+    public void onAddToCartClick(ProductGrid product, View view) {
+        showAddToCartSnackBar(product.getName());
     }
 
     @Override
@@ -354,96 +429,55 @@ public class HomeActivity extends AppCompatActivity implements ProductGridAdapte
     }
 
     @Override
-    public void onProductClick(ProductGrid product) {
-        Intent intent = new Intent(this, ProductDetailActivity.class);
-        intent.putExtra(ProductDetailActivity.EXTRA_PRODUCT, product);
-        startActivity(intent);
-    }
-
-    @Override
-    public void onFavoriteClick(ProductGrid product, int position) {
-        Toast.makeText(this, "Đã thêm " + product.getName() + " vào yêu thích!", Toast.LENGTH_SHORT).show();
-    }
-
-    public void onAddToCartClick(ProductGrid product) {
-        try {
-            double price = parsePrice(String.valueOf(product.getPrice()));
-
-            CartItem item = new CartItem(
-                "id_temp_" + System.currentTimeMillis(),
-                product.getName(),
-                price,
-                1, // quantity
-                null, // size
-                null, // sugar
-                null, // ice
-                product.getCategory(),
-                product.getImageUrl()
-            );
-            item.setImageResId(product.getImageResId());
-
-            CartManager.getInstance().addToCart(item);
-            showAddToCartSnackBar(product.getName());
-
-        } catch (NumberFormatException e) {
-            Toast.makeText(this, "Lỗi giá sản phẩm không hợp lệ.", Toast.LENGTH_SHORT).show();
-        }
-    }
-
-    @Override
-    public void onAddToCartClick(ProductGrid product, View view) {
-        onAddToCartClick(product); // Gọi lại hàm đã có
-    }
-
-    @Override
     public void onSliderClick(Slider slider) {
-        Toast.makeText(this, slider.getTitle(), Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, "Bạn đã chọn: " + slider.getDescription(), Toast.LENGTH_SHORT).show();
     }
     
-    // --- Helper Methods ---
-
-    private double parsePrice(String priceStr) {
-        if (priceStr == null || priceStr.isEmpty()) {
-            return 0.0;
-        }
-        try {
-            String numericString = priceStr.replaceAll("[^\\d.]", "");
-            if (numericString.isEmpty()) {
-                return 0.0;
-            }
-            return Double.parseDouble(numericString);
-        } catch (NumberFormatException e) {
-            return 0.0;
-        }
+    private void getAIRecommendation() {
+        Toast.makeText(this, "AI đang gợi ý món ngon cho bạn...", Toast.LENGTH_SHORT).show();
     }
-
+    
     public void showAddToCartSnackBar(String productName) {
-        View view = findViewById(android.R.id.content);
-        if (view != null) {
-            Snackbar.make(view, "Đã thêm " + productName + " vào giỏ hàng", Snackbar.LENGTH_SHORT).show();
+        if (mainContentScroll != null) {
+            Snackbar.make(mainContentScroll, "Đã thêm " + productName + " vào giỏ hàng", Snackbar.LENGTH_SHORT)
+                    .setAction("Xem", v -> startActivity(new Intent(this, CartActivity.class)))
+                    .show();
         } else {
-            Toast.makeText(this, "Đã thêm " + productName + " vào giỏ hàng", Toast.LENGTH_SHORT).show();
+             Toast.makeText(this, "Đã thêm " + productName + " vào giỏ hàng", Toast.LENGTH_SHORT).show();
         }
     }
-
+    
     private void updateCartCount(int count) {
         if (tvCartCount != null) {
             if (count > 0) {
-                tvCartCount.setText(String.valueOf(count));
                 tvCartCount.setVisibility(View.VISIBLE);
+                tvCartCount.setText(String.valueOf(count));
             } else {
                 tvCartCount.setVisibility(View.GONE);
             }
         }
     }
 
-    private void getAIRecommendation() {
-        Toast.makeText(this, "AI đang phân tích sở thích của bạn...", Toast.LENGTH_SHORT).show();
+    @Override
+    protected void onPause() {
+        super.onPause();
+        sliderHandler.removeCallbacks(sliderRunnable);
     }
-    
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        sliderHandler.postDelayed(sliderRunnable, 3000);
+    }
+
     @Override
     protected void onDestroy() {
         super.onDestroy();
-        sliderHandler.removeCallbacks(sliderRunnable);
+        detachListener(categoryRefActive, categoryListener);
+        detachListener(productRefActive, productListener);
+    }
+
+    private void detachListener(DatabaseReference ref, ValueEventListener listener) {
+        if (ref != null && listener != null) ref.removeEventListener(listener);
     }
 }

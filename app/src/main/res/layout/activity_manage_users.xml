@@ -5,22 +5,8 @@
     android:background="#F5F5F5"
     android:orientation="vertical">
 
-    <!-- Toolbar -->
-    <androidx.appcompat.widget.Toolbar
-        android:id="@+id/toolbar"
-        android:layout_width="match_parent"
-        android:layout_height="?attr/actionBarSize"
-        android:background="@android:color/white"
-        android:elevation="4dp">
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Quản lý Người Dùng"
-            android:textColor="#3E2723"
-            android:textSize="18sp"
-            android:textStyle="bold"
-            android:layout_gravity="center"/>
-    </androidx.appcompat.widget.Toolbar>
+    <!-- Consistent Toolbar -->
+    <include layout="@layout/include_toolbar" />
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rv_users"

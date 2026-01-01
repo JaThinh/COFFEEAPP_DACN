@@ -22,6 +22,7 @@ import androidx.appcompat.widget.Toolbar;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.bumptech.glide.Glide;
 import com.example.myapplication.R;
 import com.example.myapplication.UI.order.OrderHistoryActivity;
 import com.example.myapplication.UI.profile.EditProfileActivity;
@@ -37,20 +38,19 @@ import com.google.firebase.database.DataSnapshot;
 import com.google.firebase.database.DatabaseError;
 import com.google.firebase.database.DatabaseReference;
 import com.google.firebase.database.FirebaseDatabase;
+import com.google.firebase.database.MutableData;
+import com.google.firebase.database.Transaction;
 import com.google.firebase.database.ValueEventListener;
 
 import java.text.NumberFormat;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
-import java.util.Objects;
 
 public class CheckoutActivity extends AppCompatActivity {
 
-    public static final String EXTRA_CART_ITEMS = "EXTRA_CART_ITEMS";
-    public static final String EXTRA_TOTAL_AMOUNT = "EXTRA_TOTAL_AMOUNT";
+    public static final String EXTRA_CART_ITEMS = "extra_cart_items";
+    public static final String EXTRA_TOTAL_AMOUNT = "extra_total_amount";
 
     private RecyclerView orderSummaryRecyclerView;
     private CheckoutSummaryAdapter adapter;
@@ -62,20 +62,15 @@ public class CheckoutActivity extends AppCompatActivity {
     private double subtotal;
     private ProgressBar progressBar;
 
+    // --- Cloudinary URLs cho mã QR ---
+    private final String URL_QR_MOMO = "https://res.cloudinary.com/dqdexwjxg/image/upload/v1766149482/qr_momo_yruwjs.jpg"; 
+    private final String URL_QR_BANK = "https://res.cloudinary.com/dqdexwjxg/image/upload/v1766149496/qr_code_n5xb54.png";
+
     private final ActivityResultLauncher<Intent> editProfileLauncher = registerForActivityResult(
             new ActivityResultContracts.StartActivityForResult(),
             result -> {
-                if (result.getResultCode() == RESULT_OK && result.getData() != null) {
-                    Intent data = result.getData();
-                    String newName = data.getStringExtra(EditProfileActivity.EXTRA_NAME);
-                    String newPhone = data.getStringExtra(EditProfileActivity.EXTRA_PHONE);
-                    String newAddress = data.getStringExtra(EditProfileActivity.EXTRA_ADDRESS);
-
-                    tvUserName.setText(newName);
-                    tvUserPhone.setText(newPhone);
-                    userAddressTextView.setText(newAddress);
-
-                    updateUserProfileInFirebase(newName, newPhone, newAddress);
+                if (result.getResultCode() == RESULT_OK) {
+                    loadUserInfo();
                 }
             });
 
@@ -92,8 +87,10 @@ public class CheckoutActivity extends AppCompatActivity {
 
         if (getIntent().getExtras() != null) {
             cartItems = getIntent().getParcelableArrayListExtra(EXTRA_CART_ITEMS);
+            totalAmount = getIntent().getDoubleExtra(EXTRA_TOTAL_AMOUNT, 0.0);
         } else {
             cartItems = new ArrayList<>();
+            totalAmount = 0.0;
         }
 
         initViews();
@@ -104,11 +101,108 @@ public class CheckoutActivity extends AppCompatActivity {
         setupClickListeners();
     }
 
+    private void placeOrder() {
+        if (isDeliveryInfoIncomplete()) {
+            Toast.makeText(this, "Vui lòng cập nhật đầy đủ thông tin giao hàng.", Toast.LENGTH_LONG).show();
+            openEditProfile();
+            return;
+        }
+
+        int selectedPaymentId = paymentMethodRadioGroup.getCheckedRadioButtonId();
+        if (selectedPaymentId == -1) {
+            Toast.makeText(this, "Vui lòng chọn phương thức thanh toán", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        if (selectedPaymentId == R.id.rb_momo) {
+            showQrDialog(URL_QR_MOMO);
+        } else if (selectedPaymentId == R.id.rb_vcb) {
+            showQrDialog(URL_QR_BANK);
+        } else {
+            generateNewOrderIdAndPlaceOrder();
+        }
+    }
+
+    private void showQrDialog(String qrUrl) {
+        Dialog dialog = new Dialog(this);
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        dialog.setContentView(R.layout.dialog_qr_code);
+        dialog.getWindow().setBackgroundDrawable(new ColorDrawable(android.graphics.Color.TRANSPARENT));
+
+        ImageView ivQr = dialog.findViewById(R.id.iv_qr_code);
+        // Sửa lỗi ID btn_done_scanning -> btn_close_qr
+        MaterialButton btnDone = dialog.findViewById(R.id.btn_close_qr);
+
+        // Load QR từ Cloudinary
+        Glide.with(this)
+                .load(qrUrl)
+                .placeholder(R.drawable.ic_coffee_placeholder)
+                .into(ivQr);
+
+        btnDone.setOnClickListener(v -> {
+            dialog.dismiss();
+            generateNewOrderIdAndPlaceOrder();
+        });
+
+        dialog.show();
+    }
+
+    private void generateNewOrderIdAndPlaceOrder() {
+        showLoading(true);
+        DatabaseReference maxOrderIdRef = FirebaseDatabase.getInstance().getReference("config").child("maxOrderId");
+
+        maxOrderIdRef.runTransaction(new Transaction.Handler() {
+            @NonNull
+            @Override
+            public Transaction.Result doTransaction(@NonNull MutableData mutableData) {
+                Long currentMaxId = mutableData.getValue(Long.class);
+                if (currentMaxId == null) currentMaxId = 1000L;
+                long newOrderId = currentMaxId + 1;
+                mutableData.setValue(newOrderId);
+                return Transaction.success(mutableData);
+            }
+
+            @Override
+            public void onComplete(DatabaseError databaseError, boolean committed, DataSnapshot dataSnapshot) {
+                if (committed) {
+                    saveOrderToDatabase(String.valueOf(dataSnapshot.getValue(Long.class)));
+                } else {
+                    showLoading(false);
+                    Toast.makeText(CheckoutActivity.this, "Lỗi tạo đơn hàng.", Toast.LENGTH_SHORT).show();
+                }
+            }
+        });
+    }
+
+    private void saveOrderToDatabase(String newOrderId) {
+        FirebaseUser currentUser = FirebaseAuth.getInstance().getCurrentUser();
+        if (currentUser == null) return;
+
+        String userId = currentUser.getUid();
+        Order order = new Order(newOrderId, userId, cartItems, totalAmount, System.currentTimeMillis(), 
+                                tvUserName.getText().toString(), tvUserPhone.getText().toString(), 
+                                userAddressTextView.getText().toString(), 
+                                getPaymentMethodString(paymentMethodRadioGroup.getCheckedRadioButtonId()), "Pending");
+
+        FirebaseDatabase.getInstance().getReference("all_orders").child(newOrderId).setValue(order).addOnCompleteListener(task -> {
+            if (task.isSuccessful()) {
+                FirebaseDatabase.getInstance().getReference("orders").child(userId).child(newOrderId).setValue(order);
+                CartManager.getInstance().clearCart();
+                Intent intent = new Intent(CheckoutActivity.this, OrderHistoryActivity.class);
+                intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(intent);
+                finish();
+            } else {
+                showLoading(false);
+                Toast.makeText(CheckoutActivity.this, "Đặt hàng thất bại.", Toast.LENGTH_LONG).show();
+            }
+        });
+    }
+
     private void initViews() {
         orderSummaryRecyclerView = findViewById(R.id.rv_order_summary);
         totalAmountTextView = findViewById(R.id.tv_total_amount);
         subtotalTextView = findViewById(R.id.tv_subtotal);
-        
         userAddressTextView = findViewById(R.id.tv_user_address);
         btnChangeAddress = findViewById(R.id.btn_change_address);
         tvUserName = findViewById(R.id.tv_user_name);
@@ -119,15 +213,9 @@ public class CheckoutActivity extends AppCompatActivity {
     }
 
     private void showLoading(boolean isLoading) {
-        if (isLoading) {
-            progressBar.setVisibility(View.VISIBLE);
-            confirmOrderButton.setEnabled(false);
-            confirmOrderButton.setText("Đang xử lý...");
-        } else {
-            progressBar.setVisibility(View.GONE);
-            confirmOrderButton.setEnabled(true);
-            confirmOrderButton.setText("Xác nhận đơn hàng");
-        }
+        progressBar.setVisibility(isLoading ? View.VISIBLE : View.GONE);
+        confirmOrderButton.setEnabled(!isLoading);
+        confirmOrderButton.setText(isLoading ? "Đang xử lý..." : "Xác nhận đơn hàng");
     }
 
     private void setupClickListeners() {
@@ -138,15 +226,8 @@ public class CheckoutActivity extends AppCompatActivity {
     private void calculatePrices() {
         subtotal = 0;
         if (cartItems != null) {
-            for (CartItem item : cartItems) {
-                if (item != null) {
-                    subtotal += item.getProductPrice() * item.getQuantity();
-                }
-            }
+            for (CartItem item : cartItems) subtotal += item.getProductPrice() * item.getQuantity();
         }
-        // Removed shippingFee and discountAmount
-        totalAmount = subtotal; 
-        if (totalAmount < 0) totalAmount = 0;
     }
 
     private void setupRecyclerView() {
@@ -160,191 +241,41 @@ public class CheckoutActivity extends AppCompatActivity {
         subtotalTextView.setText(currencyFormat.format(subtotal));
         totalAmountTextView.setText(currencyFormat.format(totalAmount));
     }
-    
+
+    private void loadUserInfo() {
+        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
+        if (user != null) {
+            FirebaseDatabase.getInstance().getReference("Users").child(user.getUid())
+                    .addListenerForSingleValueEvent(new ValueEventListener() {
+                        @Override
+                        public void onDataChange(@NonNull DataSnapshot snapshot) {
+                            User u = snapshot.getValue(User.class);
+                            if (u != null) {
+                                tvUserName.setText(u.getName());
+                                tvUserPhone.setText(u.getPhone());
+                                userAddressTextView.setText(u.getAddress());
+                            }
+                        }
+                        @Override
+                        public void onCancelled(@NonNull DatabaseError error) {}
+                    });
+        }
+    }
+
     private void openEditProfile() {
-        Intent intent = new Intent(CheckoutActivity.this, EditProfileActivity.class);
-        intent.putExtra(EditProfileActivity.EXTRA_NAME, tvUserName.getText().toString());
-        intent.putExtra(EditProfileActivity.EXTRA_PHONE, tvUserPhone.getText().toString());
-        intent.putExtra(EditProfileActivity.EXTRA_ADDRESS, userAddressTextView.getText().toString());
+        Intent intent = new Intent(this, EditProfileActivity.class);
         editProfileLauncher.launch(intent);
     }
 
     private boolean isDeliveryInfoIncomplete() {
-        String name = tvUserName.getText().toString();
-        String phone = tvUserPhone.getText().toString();
-        String address = userAddressTextView.getText().toString();
-        if (name == null || phone == null || address == null) return true;
-        return name.contains("Chưa có") || phone.contains("Chưa có") || address.contains("Chưa có");
+        return TextUtils.isEmpty(tvUserName.getText()) || TextUtils.isEmpty(userAddressTextView.getText());
     }
 
-    private void placeOrder() {
-        if (paymentMethodRadioGroup.getCheckedRadioButtonId() == -1) {
-            Toast.makeText(this, "Vui lòng chọn phương thức thanh toán", Toast.LENGTH_SHORT).show();
-            return;
-        }
-
-        if (isDeliveryInfoIncomplete()) {
-            Toast.makeText(this, "Vui lòng cập nhật đầy đủ thông tin giao hàng.", Toast.LENGTH_LONG).show();
-            openEditProfile();
-            return;
-        }
-
-        int selectedPaymentId = paymentMethodRadioGroup.getCheckedRadioButtonId();
-        if (selectedPaymentId == R.id.rb_momo || selectedPaymentId == R.id.rb_vcb) {
-            int qrDrawableId = selectedPaymentId == R.id.rb_momo ? R.drawable.qr_momo : R.drawable.qr_payment;
-            showQrDialog(qrDrawableId);
-        } else {
-            runOrderCreationTask();
-        }
-    }
-
-    private void runOrderCreationTask() {
-        showLoading(true);
-
-        final FirebaseUser currentUser = FirebaseAuth.getInstance().getCurrentUser();
-        if (currentUser == null) {
-            Toast.makeText(this, "Vui lòng đăng nhập để đặt hàng", Toast.LENGTH_SHORT).show();
-            showLoading(false);
-            return;
-        }
-        final String userId = currentUser.getUid();
-        final String customerName = tvUserName.getText().toString();
-        final String phoneNumber = tvUserPhone.getText().toString();
-        final String shippingAddress = userAddressTextView.getText().toString();
-        final int selectedPaymentId = paymentMethodRadioGroup.getCheckedRadioButtonId();
-        final List<CartItem> itemsForOrder = new ArrayList<>(cartItems != null ? cartItems : new ArrayList<>());
-
-        final double finalTotalAmount = totalAmount;
-
-        new Thread(() -> {
-            String paymentMethod;
-            if (selectedPaymentId == R.id.rb_cash_on_delivery) {
-                paymentMethod = "Thanh toán khi nhận hàng";
-            } else if (selectedPaymentId == R.id.rb_momo) {
-                paymentMethod = "Ví MoMo";
-            } else if (selectedPaymentId == R.id.rb_vcb) {
-                paymentMethod = "Chuyển khoản ngân hàng";
-            } else {
-                runOnUiThread(() -> {
-                    Toast.makeText(CheckoutActivity.this, "Phương thức thanh toán không hợp lệ", Toast.LENGTH_SHORT).show();
-                    showLoading(false);
-                });
-                return;
-            }
-
-            DatabaseReference userOrdersRef = FirebaseDatabase.getInstance().getReference("orders").child(userId);
-            String orderId = userOrdersRef.push().getKey();
-            long orderDate = System.currentTimeMillis();
-
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N) {
-                itemsForOrder.removeIf(Objects::isNull);
-            }
-            
-            Order order = new Order(orderId, userId, itemsForOrder, finalTotalAmount, orderDate, customerName, phoneNumber, shippingAddress, paymentMethod, "Pending");
-            
-            userOrdersRef.child(orderId).setValue(order).addOnCompleteListener(task -> {
-                
-                if (task.isSuccessful()) {
-                    // --- LƯU LỊCH SỬ ĐƠN HÀNG ĐỂ AI HỌC ---
-                    saveOrderHistoryForAI(userId, itemsForOrder);
-                    // ----------------------------------------
-
-                    runOnUiThread(() -> showLoading(false));
-                    CartManager.getInstance().clearCart();
-                    Intent intent = new Intent(CheckoutActivity.this, OrderHistoryActivity.class);
-                    intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_NEW_TASK);
-                    startActivity(intent);
-                    finish();
-                } else {
-                    runOnUiThread(() -> showLoading(false));
-                    String errorMessage = "Không thể đặt hàng. Vui lòng thử lại.";
-                    if (task.getException() != null) {
-                        errorMessage = "Lỗi: " + task.getException().getMessage();
-                        Log.e("CheckoutActivity", "Firebase Database Error", task.getException());
-                    }
-                    final String finalMsg = errorMessage;
-                    runOnUiThread(() -> Toast.makeText(CheckoutActivity.this, finalMsg, Toast.LENGTH_LONG).show());
-                }
-            });
-        }).start();
-    }
-
-    // Hàm mới: Lưu lịch sử món ăn vào nhánh riêng cho AI học
-    private void saveOrderHistoryForAI(String userId, List<CartItem> items) {
-        DatabaseReference historyRef = FirebaseDatabase.getInstance().getReference("Users").child(userId).child("order_history");
-        
-        // Tạo chuỗi danh sách các món
-        StringBuilder itemsBuilder = new StringBuilder();
-        for (int i = 0; i < items.size(); i++) {
-            itemsBuilder.append(items.get(i).getProductName());
-            if (i < items.size() - 1) {
-                itemsBuilder.append(", ");
-            }
-        }
-        String orderContent = itemsBuilder.toString();
-        
-        // Lưu vào Firebase theo timestamp
-        String timestamp = String.valueOf(System.currentTimeMillis());
-        historyRef.child(timestamp).setValue(orderContent);
-    }
-
-    private void showQrDialog(int qrDrawableId) {
-        final Dialog dialog = new Dialog(this);
-        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
-        dialog.setContentView(R.layout.dialog_qr_code);
-        dialog.getWindow().setBackgroundDrawable(new ColorDrawable(android.graphics.Color.TRANSPARENT));
-
-        ImageView qrImageView = dialog.findViewById(R.id.iv_qr_code);
-        qrImageView.setImageResource(qrDrawableId);
-
-        MaterialButton btnDone = dialog.findViewById(R.id.btn_done_scanning);
-        btnDone.setOnClickListener(v -> {
-            dialog.dismiss();
-            runOrderCreationTask();
-        });
-
-        dialog.show();
-    }
-
-    private void loadUserInfo() {
-        FirebaseUser currentUser = FirebaseAuth.getInstance().getCurrentUser();
-        if (currentUser != null) {
-            String userId = currentUser.getUid();
-            DatabaseReference userRef = FirebaseDatabase.getInstance().getReference("users").child(userId);
-            userRef.addListenerForSingleValueEvent(new ValueEventListener() {
-                @Override
-                public void onDataChange(@NonNull DataSnapshot snapshot) {
-                    if (snapshot.exists()) {
-                        User user = snapshot.getValue(User.class);
-                        if (user != null) {
-                            tvUserName.setText(TextUtils.isEmpty(user.getName()) ? "Chưa có tên" : user.getName());
-                            tvUserPhone.setText(TextUtils.isEmpty(user.getPhone()) ? "Chưa có SĐT" : user.getPhone());
-                            userAddressTextView.setText(TextUtils.isEmpty(user.getAddress()) ? "Chưa có địa chỉ" : user.getAddress());
-                        }
-                    }
-                }
-
-                @Override
-                public void onCancelled(@NonNull DatabaseError error) {
-                    Toast.makeText(CheckoutActivity.this, "Lỗi tải thông tin người dùng", Toast.LENGTH_SHORT).show();
-                }
-            });
-        }
-    }
-
-    private void updateUserProfileInFirebase(String name, String phone, String address) {
-        FirebaseUser currentUser = FirebaseAuth.getInstance().getCurrentUser();
-        if (currentUser != null) {
-            String userId = currentUser.getUid();
-            DatabaseReference userRef = FirebaseDatabase.getInstance().getReference("users").child(userId);
-            Map<String, Object> updates = new HashMap<>();
-            updates.put("name", name);
-            updates.put("phone", phone);
-            updates.put("address", address);
-            userRef.updateChildren(updates)
-                    .addOnSuccessListener(aVoid -> Toast.makeText(CheckoutActivity.this, "Đã cập nhật thông tin", Toast.LENGTH_SHORT).show())
-                    .addOnFailureListener(e -> Toast.makeText(CheckoutActivity.this, "Lỗi cập nhật thông tin", Toast.LENGTH_SHORT).show());
-        }
+    private String getPaymentMethodString(int selectedId) {
+        if (selectedId == R.id.rb_cash_on_delivery) return "Tiền mặt";
+        if (selectedId == R.id.rb_momo) return "Ví MoMo";
+        if (selectedId == R.id.rb_vcb) return "Chuyển khoản VCB";
+        return "Khác";
     }
 
     @Override

@@ -24,11 +24,17 @@ public class OrderSuccessfulActivity extends AppCompatActivity {
         }
 
         // Thiết lập sự kiện cho nút quay về trang chủ
-        binding.btnBackToHome.setOnClickListener(v -> {
+        binding.btnContinueShopping.setOnClickListener(v -> {
             Intent intent = new Intent(OrderSuccessfulActivity.this, MainHubActivity.class);
             intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_NEW_TASK);
             startActivity(intent);
             finish();
+        });
+        
+        binding.btnViewOrderHistory.setOnClickListener(v -> {
+            // Handle view order history
+            Intent intent = new Intent(OrderSuccessfulActivity.this, MainHubActivity.class);
+            startActivity(intent);
         });
     }
 }

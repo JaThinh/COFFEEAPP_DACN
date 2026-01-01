@@ -237,8 +237,10 @@ public class LoginActivity extends AppCompatActivity {
                         Task<GoogleSignInAccount> task = GoogleSignIn.getSignedInAccountFromIntent(result.getData());
                         try {
                             GoogleSignInAccount account = task.getResult(ApiException.class);
-                            if (account != null) {
+                            if (account != null && account.getIdToken() != null) {
                                 firebaseAuthWithGoogle(account.getIdToken());
+                            } else {
+                                handleSignInError("Không lấy được token Google, vui lòng thử lại");
                             }
                         } catch (ApiException e) {
                             handleSignInError("Google Sign In Error: " + e.getStatusCode());

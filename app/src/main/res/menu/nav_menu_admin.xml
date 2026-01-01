@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <group android:checkableBehavior="single">
+        <item
+            android:id="@+id/nav_home"
+            android:icon="@drawable/ic_home"
+            android:title="Dashboard" />
+        
+        <item
+            android:id="@+id/nav_product"
+            android:icon="@drawable/ic_product"
+            android:title="Quản lý sản phẩm" />
+        
+        <item
+            android:id="@+id/nav_category"
+            android:icon="@drawable/ic_menu_book"
+            android:title="Quản lý danh mục" />
+        
+        <item
+            android:id="@+id/nav_order"
+            android:icon="@drawable/ic_shopping_cart"
+            android:title="Quản lý đơn hàng" />
+
+        <item
+            android:id="@+id/nav_users"
+            android:icon="@drawable/ic_person"
+            android:title="Quản lý khách hàng" />
+            
+        <item
+            android:id="@+id/nav_review"
+            android:icon="@drawable/ic_chat_fab"
+            android:title="Review (Đánh giá)" />
+            
+        <item
+            android:id="@+id/nav_banner"
+            android:icon="@drawable/ic_banner"
+            android:title="Quản lý banner" />
+    </group>
+
+    <item android:title="📊 Doanh thu">
+        <menu>
+            <item
+                android:id="@+id/nav_revenue"
+                android:icon="@drawable/ic_bar_chart"
+                android:title="Thống kê doanh thu" />
+                
+            <item
+                android:id="@+id/nav_analytics"
+                android:icon="@drawable/ic_bar_chart"
+                android:title="Phân tích chi tiết" />
+                
+            <item
+                android:id="@+id/nav_invoice"
+                android:icon="@drawable/ic_bill"
+                android:title="Quản lý hóa đơn" />
+                
+            <item
+                android:id="@+id/nav_logout"
+                android:icon="@drawable/ic_logout"
+                android:title="Đăng xuất" />
+        </menu>
+    </item>
+</menu>

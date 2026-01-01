@@ -5,20 +5,18 @@ import android.app.Dialog;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.os.Bundle;
-import android.view.LayoutInflater;
 import android.view.View;
 import android.view.Window;
-import android.widget.AdapterView;
-import android.widget.ArrayAdapter;
 import android.widget.Button;
+import android.widget.EditText;
 import android.widget.ImageView;
-import android.widget.Spinner;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
+import com.bumptech.glide.Glide;
 import com.example.myapplication.R;
 import com.example.myapplication.adapter.BannerAdapter;
 import com.example.myapplication.databinding.ActivityManageBannersBinding;
@@ -28,8 +26,7 @@ import com.google.firebase.database.DatabaseError;
 import com.google.firebase.database.DatabaseReference;
 import com.google.firebase.database.FirebaseDatabase;
 import com.google.firebase.database.ValueEventListener;
-import com.google.firebase.storage.FirebaseStorage;
-import com.google.firebase.storage.StorageReference;
+// Firebase Storage no longer used for banners (resources or Cloudinary can be used)
 
 import java.util.ArrayList;
 import java.util.List;
@@ -40,18 +37,6 @@ public class ManageBannersActivity extends AppCompatActivity implements BannerAd
     private BannerAdapter adapter;
     private List<Banner> bannerList;
     private DatabaseReference bannersRef;
-    // private StorageReference storageRef; // Không cần dùng Storage nữa
-
-    // Danh sách tên file ảnh trong Drawable (Cần đảm bảo tên file chính xác)
-    private final String[] bannerNames = {
-            "banner_khuyenmai1",
-            "banner_khuyenmai2",
-            "banner_khuyenmai3",
-            "banner_khuyenmai5"
-    };
-
-    // Map ánh xạ từ tên hiển thị sang Resource ID để preview
-    private int[] bannerResources;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -60,10 +45,6 @@ public class ManageBannersActivity extends AppCompatActivity implements BannerAd
         setContentView(binding.getRoot());
 
         bannersRef = FirebaseDatabase.getInstance().getReference("banners");
-        // storageRef = FirebaseStorage.getInstance().getReference("banner_images");
-
-        // Khởi tạo danh sách Resource ID tương ứng
-        initBannerResources();
 
         setupToolbar();
         setupRecyclerView();
@@ -71,18 +52,6 @@ public class ManageBannersActivity extends AppCompatActivity implements BannerAd
 
         // Thay đổi sự kiện click: Mở Dialog chọn ảnh có sẵn
         binding.btnAddBanner.setOnClickListener(v -> showAddBannerDialog());
-    }
-
-    private void initBannerResources() {
-        bannerResources = new int[bannerNames.length];
-        for (int i = 0; i < bannerNames.length; i++) {
-            int resId = getResources().getIdentifier(bannerNames[i], "drawable", getPackageName());
-            if (resId == 0) {
-                // Nếu không tìm thấy, dùng ảnh placeholder
-                resId = R.drawable.ic_coffee_placeholder; 
-            }
-            bannerResources[i] = resId;
-        }
     }
 
     private void setupToolbar() {
@@ -138,38 +107,57 @@ public class ManageBannersActivity extends AppCompatActivity implements BannerAd
             );
         }
 
-        Spinner spnBannerSelect = dialog.findViewById(R.id.spn_banner_select);
+        EditText etBannerUrl = dialog.findViewById(R.id.et_banner_url);
         ImageView imgBannerPreview = dialog.findViewById(R.id.img_banner_preview);
         Button btnCancel = dialog.findViewById(R.id.btn_cancel_dialog);
         Button btnSave = dialog.findViewById(R.id.btn_save_dialog);
 
-        // Setup Spinner
-        ArrayAdapter<String> spinnerAdapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, bannerNames);
-        spinnerAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        spnBannerSelect.setAdapter(spinnerAdapter);
+        if (imgBannerPreview != null) {
+            imgBannerPreview.setImageResource(R.drawable.ic_coffee_placeholder);
+        }
 
-        // Handle Spinner Selection
-        spnBannerSelect.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-            @Override
-            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                imgBannerPreview.setImageResource(bannerResources[position]);
-            }
-
-            @Override
-            public void onNothingSelected(AdapterView<?> parent) {
-                // Do nothing
-            }
-        });
+        if (etBannerUrl != null && imgBannerPreview != null) {
+            etBannerUrl.addTextChangedListener(new android.text.TextWatcher() {
+                @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+                @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
+                    String url = s == null ? "" : s.toString().trim();
+                    if (url.isEmpty()) {
+                        imgBannerPreview.setImageResource(R.drawable.ic_coffee_placeholder);
+                        return;
+                    }
+                    Glide.with(ManageBannersActivity.this)
+                            .load(url)
+                            .placeholder(R.drawable.ic_coffee_placeholder)
+                            .error(R.drawable.ic_coffee_placeholder)
+                            .into(imgBannerPreview);
+                }
+                @Override public void afterTextChanged(android.text.Editable s) {}
+            });
+        }
 
         btnCancel.setOnClickListener(v -> dialog.dismiss());
 
         btnSave.setOnClickListener(v -> {
-            int selectedPosition = spnBannerSelect.getSelectedItemPosition();
-            if (selectedPosition >= 0 && selectedPosition < bannerNames.length) {
-                String selectedBannerName = bannerNames[selectedPosition];
-                saveBannerToFirebase(selectedBannerName);
-                dialog.dismiss();
+            String url = etBannerUrl != null ? etBannerUrl.getText().toString().trim() : "";
+            if (url.isEmpty()) {
+                Toast.makeText(this, "Vui lòng nhập URL banner", Toast.LENGTH_SHORT).show();
+                return;
             }
+
+            // Basic validation for Cloudinary/URL
+            boolean looksLikeUrl = url.startsWith("http://") || url.startsWith("https://") || url.contains("cloudinary.com");
+            if (!looksLikeUrl) {
+                Toast.makeText(this, "URL không hợp lệ", Toast.LENGTH_SHORT).show();
+                return;
+            }
+
+            // Normalize Cloudinary URLs that may omit scheme
+            if (!url.startsWith("http") && url.contains("cloudinary.com")) {
+                url = "https://" + url;
+            }
+
+            saveBannerToFirebase(url);
+            dialog.dismiss();
         });
 
         dialog.show();
@@ -185,7 +173,7 @@ public class ManageBannersActivity extends AppCompatActivity implements BannerAd
             return;
         }
 
-        // Lưu tên file (ví dụ: "banner_khuyenmai1") vào trường imageUrl
+        // Lưu URL Cloudinary vào trường imageUrl
         Banner banner = new Banner(bannerId, bannerName);
         
         bannersRef.child(bannerId).setValue(banner).addOnCompleteListener(task -> {

@@ -88,7 +88,24 @@ public class ProductDetailActivity extends AppCompatActivity {
                 product = new Product();
                 product.setId("temp_" + System.currentTimeMillis());
                 product.setName(pg.getName());
-                product.setPrice(parsePrice(String.valueOf(pg.getPrice())));
+                
+                // --- SỬA LỖI PARSE PRICE ---
+                try {
+                     if (pg.getPrice() != null) {
+                         String priceStr = pg.getPrice().replaceAll("[^0-9]", ""); // Chỉ giữ lại số
+                         if (!priceStr.isEmpty()) {
+                             product.setPrice(Double.parseDouble(priceStr));
+                         } else {
+                             product.setPrice(0);
+                         }
+                     } else {
+                         product.setPrice(0);
+                     }
+                 } catch (NumberFormatException e) {
+                     product.setPrice(0); // Nếu lỗi thì set về 0
+                 }
+                 // ---------------------------
+                 
                 product.setDescription(pg.getDescription());
                 product.setCategoryName(pg.getCategory());
                 product.setImageResId(pg.getImageResId());
@@ -109,29 +126,22 @@ public class ProductDetailActivity extends AppCompatActivity {
         NumberFormat currencyFormat = NumberFormat.getCurrencyInstance(new Locale("vi", "VN"));
         tvProductPrice.setText(currencyFormat.format(product.getPrice()));
 
-        String imageUrl = product.getImageUrl();
-        int resId = product.getImageResId();
-
-        if (imageUrl != null && !imageUrl.isEmpty()) {
-            if (imageUrl.length() > 100) { 
-                try {
-                    byte[] decodedString = Base64.decode(imageUrl, Base64.DEFAULT);
-                    Bitmap decodedByte = BitmapFactory.decodeByteArray(decodedString, 0, decodedString.length);
-                    ivProductImage.setImageBitmap(decodedByte);
-                } catch (Exception e) {
-                    ivProductImage.setImageResource(R.drawable.ic_coffee_placeholder);
-                }
-            } else if (imageUrl.startsWith("http")) { 
-                Glide.with(this).load(imageUrl).into(ivProductImage);
-            } else { 
-                int id = getResources().getIdentifier(imageUrl, "drawable", getPackageName());
-                if (id != 0) ivProductImage.setImageResource(id);
-                else ivProductImage.setImageResource(R.drawable.ic_coffee_placeholder);
-            }
-        } else if (resId != 0) {
-            ivProductImage.setImageResource(resId);
+        String imageUrl = product.getProductImageUrl();
+        if (imageUrl != null) imageUrl = imageUrl.trim();
+        boolean looksLikeUrl = imageUrl != null && !imageUrl.isEmpty() && (imageUrl.startsWith("http") || imageUrl.contains("cloudinary.com"));
+        if (looksLikeUrl) {
+            Glide.with(this)
+                    .load(imageUrl)
+                    .placeholder(R.drawable.ic_coffee_placeholder)
+                    .error(R.drawable.ic_coffee_placeholder)
+                    .into(ivProductImage);
         } else {
-            ivProductImage.setImageResource(R.drawable.ic_coffee_placeholder);
+            String fallbackUrl = pickFallbackImageUrl(product);
+            Glide.with(this)
+                    .load(fallbackUrl)
+                    .placeholder(R.drawable.ic_coffee_placeholder)
+                    .error(R.drawable.ic_coffee_placeholder)
+                    .into(ivProductImage);
         }
 
         addDummyChip(chipGroupSize, "M (Vừa)", true);
@@ -172,15 +182,16 @@ public class ProductDetailActivity extends AppCompatActivity {
         String selectedIce = getSelectedChipText(chipGroupIce, "100%");
         
         CartItem item = new CartItem(
-            product.getId() != null ? product.getId() : "temp_" + System.currentTimeMillis(),
-            product.getName(),
-            product.getPrice(),
-            quantity,
-            selectedSize,
-            selectedSugar,
-            selectedIce,
-            product.getCategoryName(),
-            product.getImageUrl()
+            product.getId() != null ? product.getId() : "temp_" + System.currentTimeMillis(), // productId
+            product.getName(),      // productName
+            product.getPrice(),     // unitPrice
+            quantity,               // quantity
+            product.getProductImageUrl(),  // imageUrl
+            product.getCategoryName(), // category
+            selectedSize,           // size
+            selectedSugar,          // sugar
+            selectedIce,            // ice
+            ""                      // toppings
         );
         item.setImageResId(product.getImageResId());
 
@@ -199,7 +210,7 @@ public class ProductDetailActivity extends AppCompatActivity {
         }
         return defaultValue;
     }
-
+    
     private double parsePrice(String priceStr) {
         if (priceStr == null || priceStr.isEmpty()) {
             return 0.0;
@@ -214,5 +225,23 @@ public class ProductDetailActivity extends AppCompatActivity {
         } catch (NumberFormatException e) {
             return 0.0; // Trả về 0 nếu có lỗi xảy ra
         }
+    }
+
+    private String pickFallbackImageUrl(Product product) {
+        String name = normalizeForSearch(product.getName());
+        String category = normalizeForSearch(product.getCategoryName());
+        if (name.contains("tra sua") || category.contains("tra sua")) return "https://res.cloudinary.com/dqdexwjxg/image/upload/v1766145086/ic_milktea_noaaqo.png";
+        if (name.contains("tra") || category.contains("tra")) return "https://res.cloudinary.com/dqdexwjxg/image/upload/v1766145097/ic_tea_image_1_vrela1.png";
+        if (name.contains("nuoc") || name.contains("ep") || name.contains("juice") || category.contains("nuoc")) return "https://res.cloudinary.com/dqdexwjxg/image/upload/v1766145097/ic_juice_u9ta8m.png";
+        if (name.contains("banh") || name.contains("cake") || category.contains("banh")) return "https://res.cloudinary.com/dqdexwjxg/image/upload/v1766145062/ic_cake_1_wosmwi.png";
+        if (name.contains("ca phe") || category.contains("ca phe")) return "https://res.cloudinary.com/dqdexwjxg/image/upload/v1766145075/ic_coffee_teyxac.png";
+        return "https://res.cloudinary.com/dqdexwjxg/image/upload/v1766145104/ic_placeholder5_fusgyj.png";
+    }
+
+    private String normalizeForSearch(String input) {
+        if (input == null) return "";
+        String lower = input.trim().toLowerCase(Locale.ROOT);
+        String normalized = java.text.Normalizer.normalize(lower, java.text.Normalizer.Form.NFD);
+        return normalized.replaceAll("\\p{InCombiningDiacriticalMarks}+", "");
     }
 }

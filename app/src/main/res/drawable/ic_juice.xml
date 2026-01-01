@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@drawable/bg_circle_icon_light_orange"/>
+    <item android:drawable="@drawable/ic_product" android:gravity="center" android:tint="@android:color/white"/>
+    
+    <!-- Orange circle + product glyph for Juice/Drink category -->
+</layer-list>

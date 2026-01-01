@@ -34,16 +34,16 @@ public class ViewPagerImageAdapter extends RecyclerView.Adapter<ViewPagerImageAd
         String imageUrl = (banner != null) ? banner.getImageUrl() : null; // Safely get imageUrl
 
         // --- FIX: Added null/empty check for imageUrl before loading with Glide ---
-        if (imageUrl != null && !imageUrl.isEmpty()) {
+        if (imageUrl != null && !imageUrl.isEmpty() && (imageUrl.startsWith("http") || imageUrl.contains("cloudinary.com"))) {
             Glide.with(holder.itemView.getContext())
                     .load(imageUrl)
                     .diskCacheStrategy(DiskCacheStrategy.ALL)
                     .fitCenter()
-                    .placeholder(R.drawable.bg_placeholder) // Use custom placeholder
-                    .error(R.drawable.bg_placeholder)       // Use custom error image
+                    .placeholder(R.drawable.ic_coffee_placeholder) // Use canonical placeholder
+                    .error(R.drawable.ic_coffee_placeholder)       // Use canonical error image
                     .into(holder.bannerImageView);
         } else {
-            holder.bannerImageView.setImageResource(R.drawable.bg_placeholder); // Set placeholder if URL is null or empty
+            holder.bannerImageView.setImageResource(R.drawable.ic_coffee_placeholder); // Set placeholder if URL is null or empty
         }
     }
 

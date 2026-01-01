@@ -1,20 +1,23 @@
 package com.example.myapplication.model;
 
 import android.content.Context;
+import java.io.Serializable; // [QUAN TRỌNG] Cần import thư viện này
 
-public class Category {
+// [QUAN TRỌNG] Thêm "implements Serializable" để truyền object giữa các màn hình
+public class Category implements Serializable {
+    
     private String id;
     private String name;
-    private String image; // Lưu tên file drawable (vd: "ic_category_coffee") hoặc URL
+    private String imageUrl; // Chứa URL ảnh (Firebase) hoặc tên tài nguyên (Local)
 
     public Category() {
-        // Constructor rỗng cho Firebase
+        // Constructor rỗng bắt buộc cho Firebase
     }
 
-    public Category(String id, String name, String image) {
+    public Category(String id, String name, String imageUrl) {
         this.id = id;
         this.name = name;
-        this.image = image;
+        this.imageUrl = imageUrl;
     }
 
     public String getId() {
@@ -33,24 +36,26 @@ public class Category {
         this.name = name;
     }
 
-    // Getter trả về chuỗi tên ảnh/URL
     public String getImageUrl() {
-        return image;
+        return imageUrl;
     }
 
-    public void setImage(String image) {
-        this.image = image;
+    public void setImageUrl(String imageUrl) {
+        this.imageUrl = imageUrl;
     }
 
-    /**
-     * Hàm helper tìm ID resource từ tên file ảnh (String).
-     * Dùng để set ảnh cho ImageView từ folder drawable.
-     */
+    // Hàm hỗ trợ lấy ID ảnh từ drawable (dùng cho dữ liệu mẫu offline)
     public int getResourceId(Context context) {
-        if (image == null || image.isEmpty()) {
+        if (imageUrl == null || imageUrl.isEmpty()) return 0;
+        try {
+            return context.getResources().getIdentifier(imageUrl, "drawable", context.getPackageName());
+        } catch (Exception e) {
             return 0;
         }
-        // Tìm ID trong thư mục drawable dựa trên tên file (biến image)
-        return context.getResources().getIdentifier(image, "drawable", context.getPackageName());
+    }
+
+    @Override
+    public String toString() {
+        return this.name; // Trả về tên để hiển thị trong Spinner
     }
 }

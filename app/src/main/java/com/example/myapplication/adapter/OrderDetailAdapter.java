@@ -40,17 +40,20 @@ public class OrderDetailAdapter extends RecyclerView.Adapter<OrderDetailAdapter.
         if (item == null) return;
         holder.bind(item, context);
 
-        // Load image using Glide, with null/empty check
-        String imageUrl = item.getImageUrl(); // FIXED: Use getImageUrl()
-        if (imageUrl != null && !imageUrl.isEmpty()) {
+        // URL-only: use provided URL or Cloudinary fallback
+        String imageUrl = item.getImageUrl();
+        if (imageUrl != null && !imageUrl.isEmpty() && (imageUrl.startsWith("http") || imageUrl.contains("cloudinary.com"))) {
             Glide.with(context)
                     .load(imageUrl)
-                    .placeholder(R.drawable.ic_placeholder4) // Use a generic placeholder
-                    .error(R.drawable.ic_placeholder4)
+                    .placeholder(R.drawable.ic_coffee_placeholder)
+                    .error(R.drawable.ic_coffee_placeholder)
                     .into(holder.productImage);
         } else {
+            String fallbackUrl = pickFallbackImageUrl(item.getProductName());
             Glide.with(context)
-                    .load(R.drawable.ic_placeholder4) // Load placeholder if no image URL
+                    .load(fallbackUrl)
+                    .placeholder(R.drawable.ic_coffee_placeholder)
+                    .error(R.drawable.ic_coffee_placeholder)
                     .into(holder.productImage);
         }
     }
@@ -79,5 +82,22 @@ public class OrderDetailAdapter extends RecyclerView.Adapter<OrderDetailAdapter.
             productPrice.setText(formatter.format(item.getProductPrice()));
             quantity.setText(context.getString(R.string.quantity_display, item.getQuantity()));
         }
+    }
+
+    private static String pickFallbackImageUrl(String nameRaw) {
+        String name = normalizeForSearch(nameRaw);
+        if (name.contains("tra sua")) return "https://res.cloudinary.com/dqdexwjxg/image/upload/v1766145086/ic_milktea_noaaqo.png";
+        if (name.contains("tra")) return "https://res.cloudinary.com/dqdexwjxg/image/upload/v1766145097/ic_tea_image_1_vrela1.png";
+        if (name.contains("nuoc") || name.contains("ep") || name.contains("juice")) return "https://res.cloudinary.com/dqdexwjxg/image/upload/v1766145097/ic_juice_u9ta8m.png";
+        if (name.contains("banh") || name.contains("cake")) return "https://res.cloudinary.com/dqdexwjxg/image/upload/v1766145062/ic_cake_1_wosmwi.png";
+        if (name.contains("ca phe")) return "https://res.cloudinary.com/dqdexwjxg/image/upload/v1766145075/ic_coffee_teyxac.png";
+        return "https://res.cloudinary.com/dqdexwjxg/image/upload/v1766145104/ic_placeholder5_fusgyj.png";
+    }
+
+    private static String normalizeForSearch(String input) {
+        if (input == null) return "";
+        String lower = input.trim().toLowerCase(Locale.ROOT);
+        String normalized = java.text.Normalizer.normalize(lower, java.text.Normalizer.Form.NFD);
+        return normalized.replaceAll("\\p{InCombiningDiacriticalMarks}+", "");
     }
 }

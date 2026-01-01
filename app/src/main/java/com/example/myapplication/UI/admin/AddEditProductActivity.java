@@ -1,17 +1,31 @@
 package com.example.myapplication.UI.admin;
 
+import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
+import android.os.Environment;
+import androidx.core.content.FileProvider;
 import android.text.TextUtils;
+import android.util.Log;
 import android.view.View;
-import android.widget.AdapterView;
+import android.widget.EditText;
 import android.widget.ArrayAdapter;
-import android.widget.Spinner;
 import android.widget.Toast;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.app.AlertDialog;
 
+import com.bumptech.glide.Glide;
+import com.cloudinary.android.MediaManager;
+import com.cloudinary.android.callback.ErrorInfo;
+import com.cloudinary.android.callback.UploadCallback;
 import com.example.myapplication.R;
+import com.google.firebase.storage.FirebaseStorage;
+import com.google.firebase.storage.StorageReference;
+import com.google.firebase.storage.UploadTask;
 import com.example.myapplication.databinding.ActivityAddEditProductBinding;
 import com.example.myapplication.model.Category;
 import com.example.myapplication.model.Product;
@@ -22,24 +36,65 @@ import com.google.firebase.database.FirebaseDatabase;
 import com.google.firebase.database.ValueEventListener;
 
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 public class AddEditProductActivity extends AppCompatActivity {
 
+    private static final String TAG = "AddEditProduct";
     private ActivityAddEditProductBinding binding;
-    private DatabaseReference productsRef, categoriesRef;
-
+    private DatabaseReference productsRefUpper, productsRefLower, activeProductsRef;
+    private DatabaseReference categoriesRef;
     private String productId = null;
-    private Product mEditingProduct = null;
 
     private List<Category> categoryList = new ArrayList<>();
-    private ArrayAdapter<String> categoryAdapter;
+    private ArrayAdapter<Category> categoryAdapter;
+    private String currentImageUrl = null;
+    private Uri capturedImageUri = null;
+    
+    // Firebase Storage
+    private StorageReference storageRef;
 
-    // Map để lưu tên hiển thị -> tên file drawable
-    private LinkedHashMap<String, String> imageMap;
-    private ArrayAdapter<String> imageAdapter;
+    // Sử dụng GetContent ổn định hơn trên các máy đời mới
+    private final ActivityResultLauncher<String> pickImageLauncher = registerForActivityResult(
+            new ActivityResultContracts.GetContent(),
+            uri -> {
+                if (uri != null) {
+                    Log.d(TAG, "Image selected (Cloudinary): " + uri);
+                    uploadImageToCloudinary(uri);
+                } else {
+                    Log.d(TAG, "Image selection cancelled");
+                }
+            }
+    );
+    
+    // Launcher riêng cho Firebase Storage
+    private final ActivityResultLauncher<String> pickImageFirebaseLauncher = registerForActivityResult(
+            new ActivityResultContracts.GetContent(),
+            uri -> {
+                if (uri != null) {
+                    Log.d(TAG, "Image selected (Firebase Storage): " + uri);
+                    uploadImageToFirebaseStorage(uri);
+                } else {
+                    Log.d(TAG, "Image selection cancelled");
+                }
+            }
+    );
+    
+    // Launcher cho camera
+    private final ActivityResultLauncher<Uri> takePictureLauncher = registerForActivityResult(
+            new ActivityResultContracts.TakePicture(),
+            success -> {
+                if (success && capturedImageUri != null) {
+                    Log.d(TAG, "Photo captured: " + capturedImageUri);
+                    // Hiển thị dialog chọn upload lên Cloudinary hay Firebase
+                    showUploadOptionsForCaptured();
+                } else {
+                    Log.d(TAG, "Photo capture cancelled");
+                }
+            }
+    );
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -47,240 +102,401 @@ public class AddEditProductActivity extends AppCompatActivity {
         binding = ActivityAddEditProductBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
-        productsRef = FirebaseDatabase.getInstance().getReference("products");
+        // Cloudinary đã được init ở MyApplication, không cần gọi lại ở đây
+        // Khởi tạo Firebase Storage
+        storageRef = FirebaseStorage.getInstance().getReference();
+
+        productsRefUpper = FirebaseDatabase.getInstance().getReference("Products");
+        productsRefLower = FirebaseDatabase.getInstance().getReference("products");
         categoriesRef = FirebaseDatabase.getInstance().getReference("categories");
 
         setupToolbar();
-        setupImageSpinner();
-        setupListeners();
+        setupCategorySpinner();
         loadCategories();
 
         if (getIntent().hasExtra("PRODUCT_ID")) {
             productId = getIntent().getStringExtra("PRODUCT_ID");
-            loadProductDataForEdit(productId);
+            Log.d(TAG, "Editing product: " + productId);
+            loadProductForEdit(productId);
         }
+
+        // 2. Xử lý Chọn ảnh - có thể click vào ảnh hoặc nút
+        binding.imgPreview.setOnClickListener(v -> showUploadOptions());
+
+        if (binding.btnPasteUrl != null) {
+            binding.btnPasteUrl.setOnClickListener(v -> promptPasteUrl());
+        }
+
+        // 4. Xử lý Lưu sản phẩm
+        binding.btnSaveProduct.setOnClickListener(v -> saveProduct());
     }
 
     private void setupToolbar() {
         setSupportActionBar(binding.toolbar);
         if (getSupportActionBar() != null) {
             getSupportActionBar().setDisplayHomeAsUpEnabled(true);
-            getSupportActionBar().setTitle(productId == null ? "Thêm Sản Phẩm Mới" : "Chỉnh Sửa Sản Phẩm");
+            getSupportActionBar().setTitle(productId == null ? "Thêm Sản Phẩm" : "Sửa Sản Phẩm");
         }
         binding.toolbar.setNavigationOnClickListener(v -> finish());
     }
-    
-    private void setupImageSpinner() {
-        // KHỞI TẠO DANH SÁCH ẢNH MẪU (Dựa trên file drawable thực tế của bạn)
-        imageMap = new LinkedHashMap<>();
-        imageMap.put("Mặc định (Placeholder)", "ic_coffee_placeholder");
-        
-        // Cà phê
-        imageMap.put("Cà phê 1", "ic_coffee");
-        imageMap.put("Cà phê 2", "ic_coffee_1");
-        imageMap.put("Cà phê 3", "ic_coffee_2");
-        imageMap.put("Cà phê 4", "ic_coffee_3");
-        
-        // Trà & Trà sữa
-        imageMap.put("Trà sữa", "ic_milktea");
-        imageMap.put("Trà (Ly vàng)", "ic_tea_image");
-        imageMap.put("Trà (Ly xanh)", "ic_tea_image_1");
-        
-        // Bánh ngọt
-        imageMap.put("Bánh kem", "ic_cake");
-        imageMap.put("Bánh ngọt 1", "ic_cake_1");
-        imageMap.put("Bánh ngọt 2", "ic_cake_2");
-        imageMap.put("Bánh dâu", "ic_strawberry");
-        
-        // Nước ép & Khác
-        imageMap.put("Nước ép", "ic_juice");
 
-        // Tạo adapter cho Spinner
-        List<String> imageNames = new ArrayList<>(imageMap.keySet());
-        imageAdapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, imageNames);
-        imageAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        binding.spinnerImageSelect.setAdapter(imageAdapter);
-
-        // Xử lý sự kiện chọn item trong Spinner
-        binding.spinnerImageSelect.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-            @Override
-            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                String selectedName = imageNames.get(position);
-                String drawableName = imageMap.get(selectedName);
-                updateImagePreview(drawableName);
-            }
-
-            @Override
-            public void onNothingSelected(AdapterView<?> parent) {
-                // Do nothing
-            }
-        });
-    }
-
-    private void updateImagePreview(String drawableName) {
-        int resId = getResources().getIdentifier(drawableName, "drawable", getPackageName());
-        if (resId != 0) {
-            binding.imgPreview.setImageResource(resId);
-        } else {
-            binding.imgPreview.setImageResource(R.drawable.ic_coffee_placeholder);
-        }
-    }
-
-    private void setupListeners() {
-        binding.btnSaveProduct.setOnClickListener(v -> saveProduct());
+    private void setupCategorySpinner() {
+        categoryAdapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, categoryList);
+        categoryAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        binding.spinnerCategory.setAdapter(categoryAdapter);
     }
 
     private void loadCategories() {
-        List<String> categoryNames = new ArrayList<>();
-        categoryAdapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, categoryNames);
-        categoryAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        binding.spinnerCategory.setAdapter(categoryAdapter);
-
         categoriesRef.addValueEventListener(new ValueEventListener() {
             @Override
             public void onDataChange(@NonNull DataSnapshot snapshot) {
                 categoryList.clear();
-                categoryNames.clear();
                 for (DataSnapshot categorySnapshot : snapshot.getChildren()) {
                     Category category = categorySnapshot.getValue(Category.class);
-                    if (category != null) {
-                        categoryList.add(category);
-                        categoryNames.add(category.getName());
-                    }
+                    if (category != null) categoryList.add(category);
                 }
                 categoryAdapter.notifyDataSetChanged();
-                
-                // Nếu đang ở chế độ sửa và đã tải xong danh mục
-                if (mEditingProduct != null) {
-                   setSpinnerToValue(binding.spinnerCategory, mEditingProduct.getCategoryId());
-                }
+                Log.d(TAG, "Loaded " + categoryList.size() + " categories");
             }
-
             @Override
             public void onCancelled(@NonNull DatabaseError error) {
-                Toast.makeText(AddEditProductActivity.this, "Lỗi tải danh mục", Toast.LENGTH_SHORT).show();
+                Log.e(TAG, "Load categories failed: " + error.getMessage());
             }
         });
     }
 
-    private void loadProductDataForEdit(String id) {
-        productsRef.child(id).addListenerForSingleValueEvent(new ValueEventListener() {
+    // Cho phép dán URL Cloudinary trực tiếp
+    private void promptPasteUrl() {
+        final EditText input = new EditText(this);
+        input.setHint("https://res.cloudinary.com/...");
+
+        new AlertDialog.Builder(this)
+                .setTitle("Dán URL Cloudinary")
+                .setMessage("Dán link ảnh (https://...) từ Cloudinary")
+                .setView(input)
+                .setPositiveButton("Dán", (dialog, which) -> {
+                    String url = input.getText().toString().trim();
+                    if (!TextUtils.isEmpty(url) && url.startsWith("http")) {
+                        currentImageUrl = url.trim();
+                        Glide.with(this)
+                                .load(currentImageUrl)
+                                .placeholder(R.drawable.ic_coffee_placeholder)
+                                .error(R.drawable.ic_coffee_placeholder)
+                                .into(binding.imgPreview);
+                        Toast.makeText(this, "Đã dán URL", Toast.LENGTH_SHORT).show();
+                    } else {
+                        Toast.makeText(this, "URL không hợp lệ", Toast.LENGTH_SHORT).show();
+                    }
+                })
+                .setNegativeButton("Hủy", null)
+                .show();
+    }
+
+    private void loadProductForEdit(String id) {
+        // Ưu tiên node "Products" nếu có dữ liệu, fallback "products"
+        productsRefUpper.child(id).addListenerForSingleValueEvent(new ValueEventListener() {
             @Override
             public void onDataChange(@NonNull DataSnapshot snapshot) {
-                Product product = snapshot.getValue(Product.class);
-                if (product != null) {
-                    mEditingProduct = product;
-                    binding.etProductName.setText(product.getName());
-                    binding.etProductPrice.setText(String.valueOf(product.getPrice()));
-                    binding.etProductDescription.setText(product.getDescription());
-                    
-                    // Set lại lựa chọn ảnh dựa trên tên file drawable đã lưu
-                    String savedDrawableName = product.getImageUrl(); // Trong mô hình mới, imageUrl lưu tên drawable
-                    setImageSpinnerSelection(savedDrawableName);
+                if (snapshot.exists()) {
+                    activeProductsRef = productsRefUpper;
+                    bindProduct(snapshot.getValue(Product.class));
+                } else {
+                    productsRefLower.child(id).addListenerForSingleValueEvent(new ValueEventListener() {
+                        @Override
+                        public void onDataChange(@NonNull DataSnapshot snapshot) {
+                            activeProductsRef = productsRefLower;
+                            bindProduct(snapshot.getValue(Product.class));
+                        }
 
-                    // Set spinner danh mục (nếu danh mục đã load xong)
-                    if (!categoryList.isEmpty()) {
-                        setSpinnerToValue(binding.spinnerCategory, product.getCategoryId());
-                    }
+                        @Override
+                        public void onCancelled(@NonNull DatabaseError error) {
+                            Log.e(TAG, "Load product failed: " + error.getMessage());
+                        }
+                    });
                 }
             }
 
             @Override
             public void onCancelled(@NonNull DatabaseError error) {
-                Toast.makeText(AddEditProductActivity.this, "Lỗi tải dữ liệu sản phẩm", Toast.LENGTH_SHORT).show();
-                finish();
+                Log.e(TAG, "Load product failed: " + error.getMessage());
             }
         });
     }
-    
-    private void setImageSpinnerSelection(String drawableName) {
-        if (drawableName == null) return;
-        int index = 0;
-        for (Map.Entry<String, String> entry : imageMap.entrySet()) {
-            // Kiểm tra nếu tên lưu trong DB khớp với value trong Map
-            if (entry.getValue().equals(drawableName)) {
-                binding.spinnerImageSelect.setSelection(index);
-                return;
+
+    private void bindProduct(Product product) {
+        if (product == null) return;
+
+        binding.etProductName.setText(product.getName());
+        binding.etProductPrice.setText(String.valueOf(product.getPrice()));
+        binding.etProductDescription.setText(product.getDescription());
+
+        // Load image using compatibility getter that checks multiple fields
+        currentImageUrl = product.getProductImageUrl();
+        if (!TextUtils.isEmpty(currentImageUrl)) {
+            if (currentImageUrl.startsWith("http")) {
+                Glide.with(AddEditProductActivity.this)
+                        .load(currentImageUrl)
+                        .placeholder(R.drawable.ic_coffee_placeholder)
+                        .error(R.drawable.ic_coffee_placeholder)
+                        .into(binding.imgPreview);
+            } else {
+                int resId = getResources().getIdentifier(currentImageUrl, "drawable", getPackageName());
+                if (resId != 0) {
+                    binding.imgPreview.setImageResource(resId);
+                } else {
+                    binding.imgPreview.setImageResource(R.drawable.ic_coffee_placeholder);
+                }
             }
-            index++;
+        } else {
+            binding.imgPreview.setImageResource(R.drawable.ic_coffee_placeholder);
+        }
+
+        // Select correct category in spinner
+        if (product.getCategoryName() != null && !product.getCategoryName().isEmpty()) {
+            for (int i = 0; i < categoryList.size(); i++) {
+                if (categoryList.get(i).getName().equals(product.getCategoryName())) {
+                    binding.spinnerCategory.setSelection(i);
+                    break;
+                }
+            }
+        }
+    }
+
+    // Hiển thị dialog chọn Cloudinary hoặc Firebase Storage
+    private void showUploadOptions() {
+        new AlertDialog.Builder(this)
+                .setTitle("Chọn cách tải ảnh")
+                .setItems(new String[]{
+                    "📷 Chụp ảnh mới",
+                    "🖼️ Chọn từ thư viện (Cloudinary)",
+                    "☁️ Chọn từ thư viện (Firebase)"
+                }, (dialog, which) -> {
+                    if (which == 0) {
+                        // Chụp ảnh mới
+                        Log.d(TAG, "User chose to take photo");
+                        openCamera();
+                    } else if (which == 1) {
+                        // Cloudinary
+                        Log.d(TAG, "User chose Cloudinary");
+                        pickImageLauncher.launch("image/*");
+                    } else {
+                        // Firebase Storage
+                        Log.d(TAG, "User chose Firebase Storage");
+                        pickImageFirebaseLauncher.launch("image/*");
+                    }
+                })
+                .setNegativeButton("Hủy", null)
+                .show();
+    }
+    
+    // Mở camera để chụp ảnh
+    private void openCamera() {
+        try {
+            // Tạo file tạm để lưu ảnh chụp
+            java.io.File photoFile = new java.io.File(getExternalFilesDir(Environment.DIRECTORY_PICTURES), 
+                "temp_photo_" + System.currentTimeMillis() + ".jpg");
+            capturedImageUri = FileProvider.getUriForFile(this, 
+                getApplicationContext().getPackageName() + ".fileprovider", photoFile);
+            takePictureLauncher.launch(capturedImageUri);
+        } catch (Exception e) {
+            Log.e(TAG, "Error opening camera: " + e.getMessage());
+            Toast.makeText(this, "Lỗi mở camera: " + e.getMessage(), Toast.LENGTH_SHORT).show();
         }
     }
     
-    private void setSpinnerToValue(Spinner spinner, String categoryId) {
-        if (categoryId == null) return;
-        for (int i = 0; i < categoryList.size(); i++) {
-            if (categoryId.equals(categoryList.get(i).getId())) {
-                spinner.setSelection(i);
-                return;
-            }
-        }
+    // Dialog chọn upload sau khi chụp ảnh
+    private void showUploadOptionsForCaptured() {
+        new AlertDialog.Builder(this)
+                .setTitle("Upload ảnh đã chụp lên đâu?")
+                .setItems(new String[]{"Cloudinary", "Firebase Storage"}, (dialog, which) -> {
+                    if (which == 0) {
+                        uploadImageToCloudinary(capturedImageUri);
+                    } else {
+                        uploadImageToFirebaseStorage(capturedImageUri);
+                    }
+                })
+                .setNegativeButton("Hủy", null)
+                .show();
+    }
+
+    // 3a. Xử lý Upload ảnh lên Firebase Storage
+    private void uploadImageToFirebaseStorage(Uri imageUri) {
+        binding.progressBar.setVisibility(View.VISIBLE);
+        Toast.makeText(this, "Đang tải ảnh lên Firebase Storage...", Toast.LENGTH_SHORT).show();
+        Log.d(TAG, "Uploading image to Firebase Storage: " + imageUri);
+
+        // Đặt tên file theo timestamp để tránh trùng
+        String fileName = "products/" + System.currentTimeMillis() + ".jpg";
+        StorageReference imageRef = storageRef.child(fileName);
+
+        UploadTask uploadTask = imageRef.putFile(imageUri);
+        
+        uploadTask.addOnProgressListener(taskSnapshot -> {
+            double progress = (100.0 * taskSnapshot.getBytesTransferred()) / taskSnapshot.getTotalByteCount();
+            Log.d(TAG, "Upload progress: " + (int) progress + "%");
+        }).addOnSuccessListener(taskSnapshot -> {
+            Log.d(TAG, "Upload to Firebase Storage successful");
+            // Lấy download URL
+            imageRef.getDownloadUrl().addOnSuccessListener(uri -> {
+                binding.progressBar.setVisibility(View.GONE);
+                currentImageUrl = uri.toString();
+                Log.d(TAG, "Download URL: " + currentImageUrl);
+                
+                Glide.with(AddEditProductActivity.this)
+                    .load(currentImageUrl)
+                    .placeholder(R.drawable.ic_coffee_placeholder)
+                    .error(R.drawable.ic_coffee_placeholder)
+                    .into(binding.imgPreview);
+                
+                Toast.makeText(AddEditProductActivity.this, "Tải ảnh lên Firebase thành công!", Toast.LENGTH_SHORT).show();
+            }).addOnFailureListener(e -> {
+                binding.progressBar.setVisibility(View.GONE);
+                Log.e(TAG, "Get download URL failed: " + e.getMessage());
+                Toast.makeText(AddEditProductActivity.this, "Lỗi lấy URL: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+            });
+        }).addOnFailureListener(e -> {
+            binding.progressBar.setVisibility(View.GONE);
+            Log.e(TAG, "Upload to Firebase Storage failed: " + e.getMessage());
+            Toast.makeText(AddEditProductActivity.this, "Lỗi tải ảnh: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+        });
+    }
+
+    // 3b. Xử lý Upload ảnh lên Cloudinary
+    private void uploadImageToCloudinary(Uri imageUri) {
+        binding.progressBar.setVisibility(View.VISIBLE);
+        Toast.makeText(this, "Đang tải ảnh lên Cloudinary...", Toast.LENGTH_SHORT).show();
+        Log.d(TAG, "Uploading image to Cloudinary: " + imageUri);
+
+        MediaManager.get().upload(imageUri)
+                .unsigned("unsigned_upload") 
+                .callback(new UploadCallback() {
+                    @Override
+                    public void onStart(String requestId) {
+                        Log.d(TAG, "Upload started: " + requestId);
+                    }
+                    @Override
+                    public void onProgress(String requestId, long bytes, long totalBytes) {
+                        Log.d(TAG, "Upload progress: " + bytes + "/" + totalBytes);
+                    }
+                    @Override
+                    public void onSuccess(String requestId, Map resultData) {
+                        binding.progressBar.setVisibility(View.GONE);
+                        currentImageUrl = resultData.get("secure_url").toString();
+                        Log.d(TAG, "Upload success: " + currentImageUrl);
+                        
+                        Glide.with(AddEditProductActivity.this)
+                            .load(currentImageUrl)
+                            .placeholder(R.drawable.ic_coffee_placeholder)
+                            .error(R.drawable.ic_coffee_placeholder)
+                            .into(binding.imgPreview);
+                        
+                        Toast.makeText(AddEditProductActivity.this, "Tải ảnh thành công!", Toast.LENGTH_SHORT).show();
+                    }
+                    @Override
+                    public void onError(String requestId, ErrorInfo error) {
+                        binding.progressBar.setVisibility(View.GONE);
+                        Log.e(TAG, "Upload error: " + error.getDescription() + " (Code: " + error.getCode() + ")");
+                        Toast.makeText(AddEditProductActivity.this, "Lỗi tải ảnh: " + error.getDescription(), Toast.LENGTH_SHORT).show();
+                    }
+                    @Override
+                    public void onReschedule(String requestId, ErrorInfo error) {
+                        Log.d(TAG, "Upload rescheduled");
+                    }
+                }).dispatch();
     }
 
     private void saveProduct() {
         String name = binding.etProductName.getText().toString().trim();
         String priceStr = binding.etProductPrice.getText().toString().trim();
         String description = binding.etProductDescription.getText().toString().trim();
+        Category selectedCategory = (Category) binding.spinnerCategory.getSelectedItem();
 
-        // Lấy tên file drawable từ selection
-        String drawableFileName = "ic_coffee_placeholder"; // Mặc định
-        if (binding.spinnerImageSelect.getSelectedItem() != null) {
-             String selectedImageName = binding.spinnerImageSelect.getSelectedItem().toString();
-             drawableFileName = imageMap.get(selectedImageName);
-        }
-
-        if (binding.spinnerCategory.getSelectedItem() == null) {
-            Toast.makeText(this, "Vui lòng chờ tải danh mục", Toast.LENGTH_SHORT).show();
+        if (TextUtils.isEmpty(name) || TextUtils.isEmpty(priceStr)) {
+            Toast.makeText(this, "Vui lòng nhập tên và giá sản phẩm", Toast.LENGTH_SHORT).show();
             return;
         }
-        int selectedCategoryPos = binding.spinnerCategory.getSelectedItemPosition();
-        Category selectedCategory = categoryList.get(selectedCategoryPos);
-        String categoryId = selectedCategory.getId();
-        String categoryName = selectedCategory.getName();
 
-        if (TextUtils.isEmpty(name)) {
-            binding.etProductName.setError("Tên không được trống");
-            return;
-        }
-        
-        if (TextUtils.isEmpty(priceStr)) {
-            binding.etProductPrice.setError("Giá không được trống");
+        if (currentImageUrl == null) {
+            Toast.makeText(this, "Vui lòng chọn và đợi tải ảnh xong", Toast.LENGTH_SHORT).show();
             return;
         }
 
         binding.progressBar.setVisibility(View.VISIBLE);
         binding.btnSaveProduct.setEnabled(false);
-
-        // Lưu trực tiếp (không cần upload ảnh nữa)
-        saveProductToDatabase(name, Double.parseDouble(priceStr), description, categoryId, categoryName, drawableFileName);
-    }
-
-    private void saveProductToDatabase(String name, double price, String description, String categoryId, String categoryName, String imageUrl) {
-        String id = (productId == null) ? productsRef.push().getKey() : productId;
-
-        Product product;
-        if (mEditingProduct != null) {
-            product = mEditingProduct;
-        } else {
-            product = new Product();
-            product.setId(id);
-            product.setSoldCount(0);
+        double price;
+        try {
+            price = Double.parseDouble(priceStr);
+        } catch (NumberFormatException e) {
+            Log.e(TAG, "Invalid price format: " + priceStr);
+            Toast.makeText(this, "Giá không hợp lệ", Toast.LENGTH_SHORT).show();
+            binding.progressBar.setVisibility(View.GONE);
+            binding.btnSaveProduct.setEnabled(true);
+            return;
         }
 
+        // Nếu chưa có active ref (thêm mới), chọn node giống logic ở ManageProductsActivity
+        if (activeProductsRef == null) {
+            productsRefUpper.addListenerForSingleValueEvent(new ValueEventListener() {
+                @Override
+                public void onDataChange(@NonNull DataSnapshot snapshot) {
+                    DatabaseReference chosen = (snapshot.exists() && snapshot.hasChildren()) ? productsRefUpper : productsRefLower;
+                    if (chosen == null) chosen = productsRefUpper; // fallback cuối
+                    performSave(chosen, name, price, description, selectedCategory);
+                }
+
+                @Override
+                public void onCancelled(@NonNull DatabaseError error) {
+                    DatabaseReference chosen = productsRefLower != null ? productsRefLower : productsRefUpper;
+                    performSave(chosen, name, price, description, selectedCategory);
+                }
+            });
+        } else {
+            performSave(activeProductsRef, name, price, description, selectedCategory);
+        }
+    }
+
+    private void performSave(DatabaseReference baseRef, String name, double price, String description, Category selectedCategory) {
+        if (baseRef == null) {
+            Toast.makeText(this, "Không tìm thấy đường dẫn lưu sản phẩm", Toast.LENGTH_SHORT).show();
+            binding.progressBar.setVisibility(View.GONE);
+            binding.btnSaveProduct.setEnabled(true);
+            return;
+        }
+
+        activeProductsRef = baseRef;
+        String currentId = (productId == null) ? baseRef.push().getKey() : productId;
+
+        Product product = new Product();
+        product.setId(currentId);
         product.setName(name);
         product.setPrice(price);
         product.setDescription(description);
-        product.setImageUrl(imageUrl); // Lưu tên drawable (vd: "ic_coffee")
-        product.setCategoryId(categoryId);
-        product.setCategoryName(categoryName);
+        product.setCategoryName(selectedCategory != null ? selectedCategory.getName() : "");
+        // Lưu cả hai trường để tương thích khi đọc (imageUrl và productImageUrl)
+        product.setImageUrl(currentImageUrl);
+        product.setProductImageUrl(currentImageUrl);
 
-        productsRef.child(id).setValue(product).addOnCompleteListener(task -> {
+        Log.d(TAG, "Saving product to Firebase (" + baseRef.getKey() + "): " + name);
+
+        productId = currentId;
+
+        baseRef.child(currentId).setValue(product).addOnCompleteListener(task -> {
             binding.progressBar.setVisibility(View.GONE);
             binding.btnSaveProduct.setEnabled(true);
             if (task.isSuccessful()) {
-                Toast.makeText(AddEditProductActivity.this, "Lưu sản phẩm thành công", Toast.LENGTH_SHORT).show();
+                Log.d(TAG, "Product saved successfully");
+
+                // Ghi mirror sang node còn lại để danh sách luôn thấy dữ liệu
+                DatabaseReference mirrorRef = (baseRef == productsRefUpper) ? productsRefLower : productsRefUpper;
+                if (mirrorRef != null && mirrorRef != baseRef) {
+                    mirrorRef.child(currentId).setValue(product);
+                }
+
+                Toast.makeText(this, "Lưu sản phẩm thành công!", Toast.LENGTH_SHORT).show();
                 finish();
             } else {
-                Toast.makeText(AddEditProductActivity.this, "Lỗi: " + task.getException().getMessage(), Toast.LENGTH_SHORT).show();
+                Log.e(TAG, "Save product failed: " + task.getException().getMessage());
+                Toast.makeText(this, "Lỗi: " + task.getException().getMessage(), Toast.LENGTH_SHORT).show();
             }
         });
     }

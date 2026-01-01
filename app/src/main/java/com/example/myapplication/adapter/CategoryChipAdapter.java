@@ -14,10 +14,14 @@ import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.bumptech.glide.Glide;
 import com.example.myapplication.R;
 import com.example.myapplication.model.Category;
+import com.example.myapplication.util.ImagePlaceholders;
 
+import java.text.Normalizer;
 import java.util.List;
+import java.util.Locale;
 
 public class CategoryChipAdapter extends RecyclerView.Adapter<CategoryChipAdapter.CategoryChipViewHolder> {
 
@@ -78,7 +82,8 @@ public class CategoryChipAdapter extends RecyclerView.Adapter<CategoryChipAdapte
         public CategoryChipViewHolder(@NonNull View itemView) {
             super(itemView);
             context = itemView.getContext();
-            categoryIcon = itemView.findViewById(R.id.iv_category_icon);
+            // SỬA LỖI: Dùng đúng ID từ item_category.xml
+            categoryIcon = itemView.findViewById(R.id.iv_category_image);
             categoryName = itemView.findViewById(R.id.tv_category_name);
         }
 
@@ -86,28 +91,29 @@ public class CategoryChipAdapter extends RecyclerView.Adapter<CategoryChipAdapte
             categoryName.setText(category.getName());
 
             String imageUrl = category.getImageUrl();
-            
-            // 1. Ưu tiên Base64
-            if (imageUrl != null && imageUrl.length() > 100) {
-                try {
-                    byte[] decodedString = Base64.decode(imageUrl, Base64.DEFAULT);
-                    Bitmap decodedByte = BitmapFactory.decodeByteArray(decodedString, 0, decodedString.length);
-                    if (decodedByte != null) {
-                        categoryIcon.setImageBitmap(decodedByte);
-                    } else {
-                        categoryIcon.setImageResource(R.drawable.ic_category_placeholder);
-                    }
-                } catch (Exception e) {
-                    categoryIcon.setImageResource(R.drawable.ic_category_placeholder);
-                }
-            } 
-            // 2. Sau đó đến Resource Drawable
-            else {
-                int resId = category.getResourceId(context); // Sửa lỗi: Thêm tham số context
+            if (imageUrl != null) imageUrl = imageUrl.trim();
+
+            boolean looksLikeUrl = imageUrl != null && !imageUrl.isEmpty() &&
+                    (imageUrl.startsWith("http://") || imageUrl.startsWith("https://"));
+
+            if (looksLikeUrl) {
+                Glide.with(context)
+                        .load(imageUrl)
+                        .placeholder(R.drawable.ic_category_placeholder)
+                        .error(R.drawable.ic_category_placeholder)
+                        .into(categoryIcon);
+            } else {
+                // Prefer local drawable name stored in DB
+                int resId = category != null ? category.getResourceId(context) : 0;
                 if (resId != 0) {
                     categoryIcon.setImageResource(resId);
                 } else {
-                    categoryIcon.setImageResource(R.drawable.ic_category_placeholder); 
+                    int fallbackRes = ImagePlaceholders.categoryFallback(
+                            null,
+                            category != null ? category.getName() : null,
+                            category != null ? category.getId() : null
+                    );
+                    categoryIcon.setImageResource(fallbackRes);
                 }
             }
 
@@ -120,6 +126,13 @@ public class CategoryChipAdapter extends RecyclerView.Adapter<CategoryChipAdapte
                 categoryName.setTextColor(ContextCompat.getColor(context, R.color.text_secondary));
                 categoryIcon.setImageTintList(ColorStateList.valueOf(ContextCompat.getColor(context, R.color.text_secondary)));
             }
+        }
+
+        private String normalizeForSearch(String input) {
+            if (input == null) return "";
+            String lower = input.trim().toLowerCase(Locale.ROOT);
+            String normalized = Normalizer.normalize(lower, Normalizer.Form.NFD);
+            return normalized.replaceAll("\\p{InCombiningDiacriticalMarks}+", "");
         }
     }
 }

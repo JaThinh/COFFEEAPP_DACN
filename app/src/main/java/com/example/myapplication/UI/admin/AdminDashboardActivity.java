@@ -1,27 +1,28 @@
 package com.example.myapplication.UI.admin;
 
 import android.content.Intent;
+import android.graphics.Color;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
-import android.view.animation.DecelerateInterpolator;
+import android.widget.ImageButton;
+import android.widget.LinearLayout;
 import android.widget.TextView;
-import android.widget.Toast;
-
+import com.example.myapplication.UI.support.SupportActivity;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.cardview.widget.CardView;
-import androidx.recyclerview.widget.LinearLayoutManager;
-import androidx.recyclerview.widget.RecyclerView;
-
+import androidx.core.view.GravityCompat;
+import androidx.drawerlayout.widget.DrawerLayout;
+import com.example.myapplication.UI.support.SupportActivity;
 import com.example.myapplication.R;
-import com.example.myapplication.UI.Login.LoginActivity;
-import com.example.myapplication.adapter.TopSellingAdapter;
-import com.example.myapplication.manager.CartManager;
-import com.example.myapplication.model.CartItem;
 import com.example.myapplication.model.Order;
-import com.example.myapplication.model.Product;
-import com.example.myapplication.util.SessionManager;
+import com.github.mikephil.charting.charts.BarChart;
+import com.github.mikephil.charting.components.XAxis;
+import com.github.mikephil.charting.data.BarData;
+import com.github.mikephil.charting.data.BarDataSet;
+import com.github.mikephil.charting.data.BarEntry;
+import com.github.mikephil.charting.formatter.IndexAxisValueFormatter;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.database.DataSnapshot;
 import com.google.firebase.database.DatabaseError;
@@ -29,252 +30,283 @@ import com.google.firebase.database.DatabaseReference;
 import com.google.firebase.database.FirebaseDatabase;
 import com.google.firebase.database.ValueEventListener;
 
-import java.text.NumberFormat;
+import java.text.DecimalFormat;
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Calendar;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 
 public class AdminDashboardActivity extends AppCompatActivity {
 
-    // Views
-    private TextView tvRevenueToday, tvOrdersCount, tvRevenueMonth;
-    private TextView btnLogout;
-    private TextView tvNoTopSelling;
+    private DrawerLayout drawerLayout;
+    private TextView tvTotalRevenue, tvOrdersToday;
+    private TextView tvCountProducts, tvCountCategories, tvCountOrders, tvCountCustomers;
+    private TextView tvCountBanners, tvCountInvoices;
+    private BarChart barChart;
+    private View lastActivatedItem;
 
-    // Stats Cards
-    private CardView cardRevenueToday, cardOrdersNew, cardRevenueMonth;
+    private LinearLayout itemDashboard, itemProducts, itemCategories, itemOrders, itemCustomers;
+    private LinearLayout itemBanners, itemRevenue, logoutContainer;
+    
+    // Cards Menu
+    private CardView cardProducts, cardCategories, cardOrders, cardCustomers;
+    private CardView cardBanners, cardInvoices;
+    private CardView cardChart;
+    private CardView cardRevenue;
+    private CardView cardSupport; // Nút Hỗ trợ mới
 
-    // Menu Cards
-    private CardView cvProducts, cvOrders, cvCategories, cvUsers, cvBanners;
-
-    // Recycler View
-    private RecyclerView rvTopSelling;
-    private TopSellingAdapter topSellingAdapter;
-    private List<Product> topSellingList;
-
-    // Firebase
-    private DatabaseReference mDatabase;
-    private ValueEventListener statsListener;
-    private SessionManager sessionManager;
+    private DatabaseReference ordersRef;
+    private final DecimalFormat decimalFormat = new DecimalFormat("###,###,### đ");
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_admin_dashboard);
 
-        mDatabase = FirebaseDatabase.getInstance().getReference();
-        sessionManager = new SessionManager(this);
-
         initViews();
-        setupRecyclerView();
-        initEvents();
-        loadStatistics();
-        
-        runLayoutAnimation();
+        setupToolbar();
+        setupEvents();
+        setupDrawerMenu();
+
+        // Cấu hình Firebase
+        ordersRef = FirebaseDatabase.getInstance().getReference("orders");
+
+        loadRevenueAndOrders();
+        loadCountsFromFirebase();
     }
 
     private void initViews() {
-        // Text Views
-        tvRevenueToday = findViewById(R.id.tv_revenue_today);
-        tvOrdersCount = findViewById(R.id.tv_orders_count);
-        tvRevenueMonth = findViewById(R.id.tv_revenue_month);
-        btnLogout = findViewById(R.id.btn_logout);
-        tvNoTopSelling = findViewById(R.id.tv_no_top_selling);
+        drawerLayout = findViewById(R.id.drawerLayout);
 
-        // Stats Cards
-        cardRevenueToday = findViewById(R.id.card_revenue_today);
-        cardOrdersNew = findViewById(R.id.card_orders_new);
-        cardRevenueMonth = findViewById(R.id.card_revenue_month);
+        tvTotalRevenue = findViewById(R.id.tvTotalRevenue);
+        tvOrdersToday = findViewById(R.id.tvOrdersToday);
+        if (tvTotalRevenue != null) tvTotalRevenue.setText("0 đ");
+        if (tvOrdersToday != null) tvOrdersToday.setText("0");
+        barChart = findViewById(R.id.barChart);
 
-        // Menu Cards from Layout
-        cvProducts = findViewById(R.id.cv_manage_products);
-        cvOrders = findViewById(R.id.cv_manage_orders);
-        cvCategories = findViewById(R.id.cv_manage_categories);
-        cvUsers = findViewById(R.id.cv_manage_users);
-        cvBanners = findViewById(R.id.cv_manage_banners);
+        tvCountProducts = findViewById(R.id.tvCountProducts);
+        tvCountCategories = findViewById(R.id.tvCountCategories);
+        tvCountOrders = findViewById(R.id.tvCountOrders);
+        tvCountCustomers = findViewById(R.id.tvCountCustomers);
+        tvCountBanners = findViewById(R.id.tvCountBanners);
+        tvCountInvoices = findViewById(R.id.tvCountInvoices);
+
+        itemDashboard = findViewById(R.id.item_dashboard);
+        itemProducts = findViewById(R.id.item_products);
+        itemCategories = findViewById(R.id.item_categories);
+        itemOrders = findViewById(R.id.item_orders);
+        itemCustomers = findViewById(R.id.item_customers);
+        itemBanners = findViewById(R.id.item_banners);
+        itemRevenue = findViewById(R.id.item_revenue);
+
+        logoutContainer = findViewById(R.id.logout_container);
+
+        cardProducts = findViewById(R.id.cardProducts);
+        cardCategories = findViewById(R.id.cardCategories);
+        cardOrders = findViewById(R.id.cardOrders);
+        cardCustomers = findViewById(R.id.cardCustomers);
+        cardBanners = findViewById(R.id.cardBanners);
+        cardInvoices = findViewById(R.id.cardInvoices);
+        cardChart = findViewById(R.id.cardChart);
+        cardRevenue = findViewById(R.id.cardRevenue);
         
-        // RecyclerView
-        rvTopSelling = findViewById(R.id.rv_top_selling);
+        // Ánh xạ nút Hỗ trợ
+        cardSupport = findViewById(R.id.cardSupport);
+
+        ImageButton btnOpenDrawer = findViewById(R.id.btn_open_drawer);
+        if (btnOpenDrawer != null) {
+            btnOpenDrawer.setOnClickListener(v -> drawerLayout.openDrawer(GravityCompat.START));
+        }
     }
 
-    private void setupRecyclerView() {
-        topSellingList = new ArrayList<>();
-        topSellingAdapter = new TopSellingAdapter(topSellingList);
-        rvTopSelling.setLayoutManager(new LinearLayoutManager(this));
-        rvTopSelling.setAdapter(topSellingAdapter);
-    }
-
-    private void initEvents() {
-        cvProducts.setOnClickListener(v -> startActivity(new Intent(AdminDashboardActivity.this, ManageProductsActivity.class)));
+    private void setupEvents() {
+        if (cardProducts != null) cardProducts.setOnClickListener(v -> startActivity(new Intent(this, AdminProductListActivity.class)));
+        if (cardCategories != null) cardCategories.setOnClickListener(v -> startActivity(new Intent(this, AdminCategoryListActivity.class)));
+        if (cardOrders != null) cardOrders.setOnClickListener(v -> startActivity(new Intent(this, AdminOrdersActivity.class)));
+        if (cardCustomers != null) cardCustomers.setOnClickListener(v -> startActivity(new Intent(this, ManageUsersActivity.class)));
+        if (cardBanners != null) cardBanners.setOnClickListener(v -> startActivity(new Intent(this, ManageBannersActivity.class)));
+        if (cardInvoices != null) cardInvoices.setOnClickListener(v -> startActivity(new Intent(this, AdminOrdersActivity.class)));
         
-        // CẬP NHẬT: Chuyển đến ManageCategoryActivity mới
-        cvCategories.setOnClickListener(v -> startActivity(new Intent(AdminDashboardActivity.this, ManageCategoryActivity.class)));
+        if (cardChart != null) {
+            cardChart.setOnClickListener(v -> startActivity(new Intent(this, RevenueReportActivity.class)));
+        }
         
-        cvOrders.setOnClickListener(v -> startActivity(new Intent(AdminDashboardActivity.this, AdminOrdersActivity.class)));
-        cvUsers.setOnClickListener(v -> startActivity(new Intent(AdminDashboardActivity.this, ManageUsersActivity.class)));
-        cvBanners.setOnClickListener(v -> startActivity(new Intent(AdminDashboardActivity.this, ManageBannersActivity.class)));
-
-        btnLogout.setOnClickListener(v -> {
-            FirebaseAuth.getInstance().signOut();
-            sessionManager.logoutUser();
-            CartManager.getInstance().clearCartOnLogout();
-            Intent intent = new Intent(AdminDashboardActivity.this, LoginActivity.class);
-            intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-            startActivity(intent);
-            finish();
-        });
-        
-        cardOrdersNew.setOnClickListener(v -> startActivity(new Intent(AdminDashboardActivity.this, AdminOrdersActivity.class)));
-    }
-
-    private void loadStatistics() {
-        if (statsListener != null) {
-            mDatabase.child("orders").removeEventListener(statsListener);
+        if (cardRevenue != null) {
+            cardRevenue.setOnClickListener(v -> startActivity(new Intent(this, RevenueReportActivity.class)));
         }
 
-        statsListener = new ValueEventListener() {
+        // Sự kiện click nút Hỗ trợ
+        if (cardSupport != null) {
+            cardSupport.setOnClickListener(v -> startActivity(new Intent(this, SupportActivity.class)));
+        }
+
+        if (logoutContainer != null) logoutContainer.setOnClickListener(v -> performLogout());
+    }
+
+    private void loadRevenueAndOrders() {
+        ordersRef.addValueEventListener(new ValueEventListener() {
             @Override
             public void onDataChange(@NonNull DataSnapshot snapshot) {
-                double todayRevenue = 0;
-                double monthRevenue = 0;
-                int newOrders = 0;
-                
-                Map<String, Product> productSalesMap = new HashMap<>();
+                double totalRevenue = 0;
+                int totalOrdersCount = 0;
+                int completedOrdersCount = 0;
+                double[] revenueLast7Days = new double[7];
 
-                Calendar calendar = Calendar.getInstance();
-                
-                calendar.set(Calendar.HOUR_OF_DAY, 0);
-                calendar.set(Calendar.MINUTE, 0);
-                calendar.set(Calendar.SECOND, 0);
-                calendar.set(Calendar.MILLISECOND, 0);
-                long startOfToday = calendar.getTimeInMillis();
+                Calendar currentCal = Calendar.getInstance();
 
-                calendar.set(Calendar.DAY_OF_MONTH, 1);
-                long startOfMonth = calendar.getTimeInMillis();
-
-                for (DataSnapshot userOrders : snapshot.getChildren()) {
-                    for (DataSnapshot orderSnapshot : userOrders.getChildren()) {
-                        try {
-                            Map<String, Object> orderMap = (Map<String, Object>) orderSnapshot.getValue();
-                            if (orderMap == null) continue;
-
-                            double orderPrice = parseDouble(orderMap.get("totalPrice"));
-                            long orderTime = parseLong(orderMap.get("orderDate"));
-                            String status = String.valueOf(orderMap.get("status"));
-                            
-                            if ("Pending".equalsIgnoreCase(status)) { 
-                                newOrders++;
-                            }
-                            
-                            if (!"Cancelled".equalsIgnoreCase(status) && !"Đã hủy".equalsIgnoreCase(status)) {
-                                if (orderTime >= startOfToday) {
-                                    todayRevenue += orderPrice;
-                                }
-                                if (orderTime >= startOfMonth) {
-                                    monthRevenue += orderPrice;
-                                }
+                for (DataSnapshot userNode : snapshot.getChildren()) {
+                    for (DataSnapshot orderNode : userNode.getChildren()) {
+                        Order order = tryParseOrderSafely(orderNode);
+                        if (order != null) {
+                            totalOrdersCount++;
+                            String status = order.getStatus();
+                            boolean isCompleted = status != null && ("Hoàn thành".equalsIgnoreCase(status) || "Completed".equalsIgnoreCase(status));
+                            if (isCompleted) {
+                                completedOrdersCount++;
+                                double price = order.getTotalAmount() > 0 ? order.getTotalAmount() : order.getTotalPrice();
+                                totalRevenue += price;
                                 
-                                Order order = orderSnapshot.getValue(Order.class);
-                                if (order != null && order.getCartItems() != null) {
-                                    updateProductSales(productSalesMap, order.getCartItems());
+                                long time = order.getOrderDate() > 0 ? order.getOrderDate() : order.getTimestamp();
+                                if (time > 0) {
+                                    long diff = System.currentTimeMillis() - time;
+                                    int daysDiff = (int) (diff / (24 * 60 * 60 * 1000));
+                                    if (daysDiff >= 0 && daysDiff < 7) {
+                                        revenueLast7Days[6 - daysDiff] += price;
+                                    }
                                 }
                             }
-                        } catch (Exception e) {
-                            e.printStackTrace();
                         }
                     }
                 }
 
-                updateStatsUI(todayRevenue, monthRevenue, newOrders);
-                updateTopSellingList(productSalesMap);
+                if (tvTotalRevenue != null) tvTotalRevenue.setText(decimalFormat.format(totalRevenue));
+                if (tvOrdersToday != null) tvOrdersToday.setText(String.valueOf(totalOrdersCount));
+                if (tvCountOrders != null) tvCountOrders.setText(String.valueOf(totalOrdersCount));
+                if (tvCountInvoices != null) tvCountInvoices.setText(String.valueOf(completedOrdersCount));
+                setupBarChart(revenueLast7Days);
             }
-
-            @Override
-            public void onCancelled(@NonNull DatabaseError error) {
-                Toast.makeText(AdminDashboardActivity.this, "Lỗi tải thống kê: " + error.getMessage(), Toast.LENGTH_SHORT).show();
-            }
-        };
-        
-        mDatabase.child("orders").addValueEventListener(statsListener);
+            @Override public void onCancelled(@NonNull DatabaseError error) {}
+        });
     }
-    
-    private void updateProductSales(Map<String, Product> productSalesMap, List<CartItem> cartItems) {
-        for (CartItem item : cartItems) {
-            String productName = item.getName() != null ? item.getName() : item.getProductName();
-            if (productName == null) continue;
 
-            int quantity = item.getQuantity();
-            
-            Product p = productSalesMap.get(productName);
-            if (p != null) {
-                p.setSoldCount(p.getSoldCount() + quantity);
-            } else {
-                p = new Product();
-                p.setName(productName);
-                p.setImageUrl(item.getImageUrl());
-                double uPrice = item.getUnitPrice() > 0 ? item.getUnitPrice() : item.getProductPrice();
-                p.setPrice(uPrice);
-                p.setSoldCount(quantity);
-                productSalesMap.put(productName, p);
+    private void loadCountsFromFirebase() {
+        attachCountWithFallback("products", "Products", tvCountProducts);
+        attachCountWithFallback("categories", "category", tvCountCategories);
+        attachCountWithFallback("users", "Users", tvCountCustomers);
+        FirebaseDatabase.getInstance().getReference("banners").addValueEventListener(new ValueEventListener() {
+            @Override public void onDataChange(@NonNull DataSnapshot s) {
+                if (tvCountBanners != null) tvCountBanners.setText(String.valueOf(s.getChildrenCount()));
             }
+            @Override public void onCancelled(@NonNull DatabaseError e) {}
+        });
+    }
+
+    private void attachCountWithFallback(String primaryNode, String fallbackNode, TextView target) {
+        DatabaseReference primary = FirebaseDatabase.getInstance().getReference(primaryNode);
+        DatabaseReference fallback = FirebaseDatabase.getInstance().getReference(fallbackNode);
+        primary.addListenerForSingleValueEvent(new ValueEventListener() {
+            @Override public void onDataChange(@NonNull DataSnapshot snapshot) {
+                DatabaseReference active = (snapshot.exists() && snapshot.hasChildren()) ? primary : fallback;
+                active.addValueEventListener(new ValueEventListener() {
+                    @Override public void onDataChange(@NonNull DataSnapshot s) {
+                        if (target != null) target.setText(String.valueOf(s.getChildrenCount()));
+                    }
+                    @Override public void onCancelled(@NonNull DatabaseError error) {}
+                });
+            }
+            @Override public void onCancelled(@NonNull DatabaseError error) {
+                fallback.addValueEventListener(new ValueEventListener() {
+                    @Override public void onDataChange(@NonNull DataSnapshot s) {
+                        if (target != null) target.setText(String.valueOf(s.getChildrenCount()));
+                    }
+                    @Override public void onCancelled(@NonNull DatabaseError e) {}
+                });
+            }
+        });
+    }
+
+    private void setupBarChart(double[] revenueData) {
+        if (barChart == null) return;
+        ArrayList<BarEntry> entries = new ArrayList<>();
+        ArrayList<String> labels = new ArrayList<>();
+        SimpleDateFormat sdf = new SimpleDateFormat("dd/MM", Locale.getDefault());
+        Calendar cal = Calendar.getInstance();
+        for (int i = 6; i >= 0; i--) {
+            Calendar temp = (Calendar) cal.clone();
+            temp.add(Calendar.DAY_OF_YEAR, -i);
+            labels.add(sdf.format(temp.getTime()));
+            entries.add(new BarEntry(6 - i, (float) revenueData[6 - i]));
         }
+        BarDataSet dataSet = new BarDataSet(entries, "Doanh thu");
+        dataSet.setColor(Color.parseColor("#795548"));
+        barChart.setData(new BarData(dataSet));
+        barChart.getXAxis().setValueFormatter(new IndexAxisValueFormatter(labels));
+        barChart.getXAxis().setPosition(XAxis.XAxisPosition.BOTTOM);
+        barChart.getDescription().setEnabled(false);
+        barChart.invalidate();
     }
-    
-    private double parseDouble(Object obj) {
-        if (obj instanceof Number) return ((Number) obj).doubleValue();
+
+    private void setupToolbar() { if (itemDashboard != null) highlight(itemDashboard); }
+
+    private void setupDrawerMenu() {
+        setItemClick(itemDashboard, () -> {});
+        setItemClick(itemProducts, () -> startActivity(new Intent(this, AdminProductListActivity.class)));
+        setItemClick(itemCategories, () -> startActivity(new Intent(this, AdminCategoryListActivity.class)));
+        setItemClick(itemOrders, () -> startActivity(new Intent(this, AdminOrdersActivity.class)));
+        setItemClick(itemCustomers, () -> startActivity(new Intent(this, ManageUsersActivity.class)));
+        setItemClick(itemBanners, () -> startActivity(new Intent(this, ManageBannersActivity.class)));
+        setItemClick(itemRevenue, () -> startActivity(new Intent(this, RevenueReportActivity.class)));
+    }
+
+    private void setItemClick(View item, Runnable action) {
+        if (item == null) return;
+        item.setOnClickListener(v -> {
+            highlight(item);
+            drawerLayout.closeDrawer(GravityCompat.START);
+            action.run();
+        });
+    }
+
+    private void highlight(View item) {
+        if (lastActivatedItem != null) lastActivatedItem.setActivated(false);
+        item.setActivated(true);
+        lastActivatedItem = item;
+    }
+
+    private void performLogout() {
+        FirebaseAuth.getInstance().signOut();
+        startActivity(new Intent(this, com.example.myapplication.UI.Login.LoginActivity.class));
+        finish();
+    }
+
+    private Order tryParseOrderSafely(DataSnapshot snapshot) {
         try {
-            return Double.parseDouble(String.valueOf(obj));
-        } catch (NumberFormatException e) {
-            return 0;
-        }
-    }
-
-    private long parseLong(Object obj) {
-        if (obj instanceof Number) return ((Number) obj).longValue();
-        try {
-            return Long.parseLong(String.valueOf(obj));
-        } catch (NumberFormatException e) {
-            return 0;
-        }
-    }
-
-    private void updateStatsUI(double today, double month, int orders) {
-        NumberFormat formatter = NumberFormat.getCurrencyInstance(new Locale("vi", "VN"));
-        
-        if (tvRevenueToday != null) tvRevenueToday.setText(formatter.format(today));
-        if (tvRevenueMonth != null) tvRevenueMonth.setText(formatter.format(month));
-        if (tvOrdersCount != null) tvOrdersCount.setText(String.valueOf(orders));
-    }
-
-    private void updateTopSellingList(Map<String, Product> productSalesMap) {
-        topSellingList.clear();
-        topSellingList.addAll(productSalesMap.values());
-        Collections.sort(topSellingList, (p1, p2) -> Integer.compare(p2.getSoldCount(), p1.getSoldCount()));
-
-        if (topSellingList.size() > 5) {
-            topSellingList = new ArrayList<>(topSellingList.subList(0, 5));
-        }
-
-        topSellingAdapter.updateList(topSellingList);
-
-        boolean isEmpty = topSellingList.isEmpty();
-        tvNoTopSelling.setVisibility(isEmpty ? View.VISIBLE : View.GONE);
-        rvTopSelling.setVisibility(isEmpty ? View.GONE : View.VISIBLE);
-    }
-    
-    private void runLayoutAnimation() {
-        // Animation logic
-    }
-    
-    @Override
-    protected void onDestroy() {
-        super.onDestroy();
-        if (statsListener != null) {
-            mDatabase.child("orders").removeEventListener(statsListener);
-        }
+            if (!snapshot.hasChildren()) return null;
+            try {
+                Order order = snapshot.getValue(Order.class);
+                if (order != null && order.getOrderId() != null) return order;
+            } catch (Exception e) {}
+            Order order = new Order();
+            order.setOrderId(snapshot.getKey());
+            if (snapshot.hasChild("status")) order.setStatus(snapshot.child("status").getValue(String.class));
+            if (snapshot.hasChild("totalAmount")) {
+                Object amount = snapshot.child("totalAmount").getValue();
+                if (amount instanceof Number) order.setTotalAmount(((Number) amount).doubleValue());
+            }
+            if (snapshot.hasChild("totalPrice")) {
+                Object price = snapshot.child("totalPrice").getValue();
+                if (price instanceof Number) order.setTotalPrice(((Number) price).doubleValue());
+            }
+            if (snapshot.hasChild("orderDate")) {
+                Object date = snapshot.child("orderDate").getValue();
+                if (date instanceof Number) order.setOrderDate(((Number) date).longValue());
+            }
+            if (snapshot.hasChild("timestamp")) {
+                Object ts = snapshot.child("timestamp").getValue();
+                if (ts instanceof Number) order.setTimestamp(((Number) ts).longValue());
+            }
+            if (order.getStatus() != null) return order;
+            return null;
+        } catch (Exception e) { return null; }
     }
 }

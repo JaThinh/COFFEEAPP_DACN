@@ -57,17 +57,14 @@ public class SliderAdapter extends RecyclerView.Adapter<SliderAdapter.SliderView
         public void bind(final Slider slider, final OnSliderClickListener listener) {
             if (slider == null) return;
 
-            // Sử dụng getImage() thay vì getResourceId()
-            if (slider.getImage() != 0) {
-                Glide.with(itemView.getContext())
-                        .load(slider.getImage())
-                        .into(imageView);
-            } else {
-                // Fallback nếu không có ảnh resource
-                Glide.with(itemView.getContext())
-                        .load(R.drawable.bg_placeholder)
-                        .into(imageView);
-            }
+            // Luôn ưu tiên load từ Cloudinary URL
+            String imageUrl = slider.getImageUrl();
+            
+            Glide.with(itemView.getContext())
+                    .load(imageUrl)
+                    .placeholder(R.drawable.ic_coffee)
+                    .error(R.drawable.ic_coffee)
+                    .into(imageView);
 
             itemView.setOnClickListener(v -> {
                 if (listener != null) {

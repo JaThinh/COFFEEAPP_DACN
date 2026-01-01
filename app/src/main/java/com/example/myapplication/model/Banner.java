@@ -1,11 +1,12 @@
 package com.example.myapplication.model;
 
-public class Banner {
+import java.io.Serializable;
+
+public class Banner implements Serializable {
     private String id;
     private String imageUrl;
 
     public Banner() {
-        // Constructor rỗng bắt buộc cho Firebase
     }
 
     public Banner(String id, String imageUrl) {

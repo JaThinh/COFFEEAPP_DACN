@@ -9,7 +9,7 @@ import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.myapplication.R;
-import com.example.myapplication.databinding.ActivityProfileEditBinding;
+import com.example.myapplication.databinding.ActivityEditProfileBinding;
 import com.example.myapplication.model.User;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
@@ -29,7 +29,7 @@ public class EditProfileActivity extends AppCompatActivity {
     public static final String EXTRA_PHONE = "extra_phone";
     public static final String EXTRA_ADDRESS = "extra_address";
 
-    private ActivityProfileEditBinding binding;
+    private ActivityEditProfileBinding binding;
 
     private FirebaseAuth mAuth;
     private DatabaseReference userRef;
@@ -38,7 +38,7 @@ public class EditProfileActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        binding = ActivityProfileEditBinding.inflate(getLayoutInflater());
+        binding = ActivityEditProfileBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
         mAuth = FirebaseAuth.getInstance();

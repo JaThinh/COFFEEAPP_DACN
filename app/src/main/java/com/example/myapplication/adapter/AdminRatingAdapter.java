@@ -15,14 +15,22 @@ import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 
-public class AdminRatingAdapter extends RecyclerView.Adapter<AdminRatingAdapter.RatingViewHolder> {
+import com.google.firebase.database.DatabaseReference;
+import com.google.firebase.database.FirebaseDatabase;
 
+public class AdminRatingAdapter extends RecyclerView.Adapter<AdminRatingAdapter.RatingViewHolder> {
     private final List<Rating> ratingList;
     private final Context context;
+    private final OnDeleteRatingListener deleteListener;
 
-    public AdminRatingAdapter(Context context, List<Rating> ratingList) {
+    public interface OnDeleteRatingListener {
+        void onDelete(Rating rating, int position);
+    }
+
+    public AdminRatingAdapter(Context context, List<Rating> ratingList, OnDeleteRatingListener deleteListener) {
         this.context = context;
         this.ratingList = ratingList;
+        this.deleteListener = deleteListener;
     }
 
     @NonNull
@@ -36,6 +44,11 @@ public class AdminRatingAdapter extends RecyclerView.Adapter<AdminRatingAdapter.
     public void onBindViewHolder(@NonNull RatingViewHolder holder, int position) {
         Rating rating = ratingList.get(position);
         holder.bind(rating);
+        holder.binding.btnDeleteRating.setOnClickListener(v -> {
+            if (deleteListener != null) {
+                deleteListener.onDelete(rating, position);
+            }
+        });
     }
 
     @Override
@@ -55,12 +68,8 @@ public class AdminRatingAdapter extends RecyclerView.Adapter<AdminRatingAdapter.
             if (rating == null) return;
 
             binding.tvUserName.setText(rating.getUserName());
-
-            // ** THE FIX: Use the correct method 'getStars()' from the Rating model **
             binding.ratingBarItem.setRating(rating.getStars());
-
             binding.tvComment.setText(rating.getComment());
-
             SimpleDateFormat sdf = new SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault());
             binding.tvRatingDate.setText(sdf.format(new Date(rating.getTimestamp())));
         }
