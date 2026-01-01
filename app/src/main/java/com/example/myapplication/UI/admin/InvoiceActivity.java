@@ -36,7 +36,7 @@ import java.text.DecimalFormat;
 public class InvoiceActivity extends AppCompatActivity {
 
     private TextView txtStoreName, txtStoreAddress, txtStorePhone, txtTime;
-    private TextView txtBillId, txtCashier, txtCustomer, txtAddress;
+    private TextView txtBillId, txtCashier, txtCustomer;
     private TextView txtTotal, txtPaymentMethod;
     private RecyclerView recyclerBillItems;
     private View billRootLayout;
@@ -95,7 +95,6 @@ public class InvoiceActivity extends AppCompatActivity {
         txtBillId = findViewById(R.id.txtBillId);
         txtCashier = findViewById(R.id.txtCashier);
         txtCustomer = findViewById(R.id.txtCustomer);
-        txtAddress = findViewById(R.id.txtAddress);
         txtTotal = findViewById(R.id.txtTotal);
         txtPaymentMethod = findViewById(R.id.txtPaymentMethod);
 
@@ -120,11 +119,6 @@ public class InvoiceActivity extends AppCompatActivity {
         String customerName = currentOrder.getCustomerName();
         if (customerName == null || customerName.isEmpty()) customerName = "Khách lẻ";
         txtCustomer.setText("Khách hàng: " + customerName);
-
-        // Hiển thị địa chỉ giao hàng
-        String address = currentOrder.getShippingAddress();
-        if (address == null || address.isEmpty()) address = "---";
-        txtAddress.setText("Địa chỉ: " + address);
 
         // Phương thức thanh toán
         txtPaymentMethod.setText("Thanh toán: " + (currentOrder.getPaymentMethod() != null ? currentOrder.getPaymentMethod() : "Tiền mặt"));

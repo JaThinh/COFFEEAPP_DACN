@@ -140,10 +140,26 @@ public class AdminMaintainActivity extends AppCompatActivity {
                     
                     if (dataSnapshot.hasChild("image")) {
                         String pImage = dataSnapshot.child("image").getValue().toString();
-                        Glide.with(AdminMaintainActivity.this).load(pImage).into(imageView);
+                        if (pImage != null && !pImage.isEmpty()) {
+                            Glide.with(AdminMaintainActivity.this)
+                                    .load(pImage)
+                                    .placeholder(R.drawable.ic_coffee_placeholder)
+                                    .error(R.drawable.ic_coffee_placeholder)
+                                    .into(imageView);
+                        } else {
+                            imageView.setImageResource(R.drawable.ic_coffee_placeholder);
+                        }
                     } else if (dataSnapshot.hasChild("imageUrl")) {
                          String pImage = dataSnapshot.child("imageUrl").getValue().toString();
-                         Glide.with(AdminMaintainActivity.this).load(pImage).into(imageView);
+                         if (pImage != null && !pImage.isEmpty()) {
+                             Glide.with(AdminMaintainActivity.this)
+                                     .load(pImage)
+                                     .placeholder(R.drawable.ic_coffee_placeholder)
+                                     .error(R.drawable.ic_coffee_placeholder)
+                                     .into(imageView);
+                         } else {
+                             imageView.setImageResource(R.drawable.ic_coffee_placeholder);
+                         }
                     }
                 }
             }

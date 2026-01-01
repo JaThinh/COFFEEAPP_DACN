@@ -8,8 +8,10 @@ import android.widget.BaseAdapter;
 import android.widget.ImageView;
 import android.widget.TextView;
 
+import com.bumptech.glide.Glide;
 import com.example.myapplication.R;
 
+import java.util.Locale;
 import java.util.List;
 
 public class CategoryIconAdapter extends BaseAdapter {
@@ -39,6 +41,15 @@ public class CategoryIconAdapter extends BaseAdapter {
 
     @Override
     public View getView(int position, View convertView, ViewGroup parent) {
+        return createView(position, convertView, parent);
+    }
+
+    @Override
+    public View getDropDownView(int position, View convertView, ViewGroup parent) {
+        return createView(position, convertView, parent);
+    }
+
+    private View createView(int position, View convertView, ViewGroup parent) {
         if (convertView == null) {
             convertView = LayoutInflater.from(context).inflate(R.layout.spinner_item_icon, parent, false);
         }
@@ -49,31 +60,51 @@ public class CategoryIconAdapter extends BaseAdapter {
         TextView tvName = convertView.findViewById(R.id.tv_spinner_icon_name);
 
         if (currentIcon != null) {
-            imgIcon.setImageResource(currentIcon.getResourceId());
             tvName.setText(currentIcon.getName());
+
+            String imageValue = currentIcon.getImageUrl();
+            if (imageValue != null) imageValue = imageValue.trim();
+
+            if (isHttpUrl(imageValue)) {
+                Glide.with(context)
+                        .load(imageValue)
+                        .placeholder(R.drawable.ic_coffee_placeholder)
+                        .error(R.drawable.ic_coffee_placeholder)
+                        .into(imgIcon);
+            } else {
+                int resId = 0;
+                if (imageValue != null && !imageValue.isEmpty()) {
+                    resId = context.getResources().getIdentifier(imageValue, "drawable", context.getPackageName());
+                }
+                imgIcon.setImageResource(resId != 0 ? resId : R.drawable.ic_coffee_placeholder);
+            }
         }
 
         return convertView;
     }
 
+    // Model Class - Đã sửa Constructor theo yêu cầu
     public static class CategoryIcon {
         private String name;
-        private String resourceName; // Tên resource string (vd: "ic_coffee")
-        private int resourceId;      // ID resource (vd: R.drawable.ic_coffee)
+        private String imageUrl;
 
-        public CategoryIcon(String name, String resourceName, int resourceId) {
+        public CategoryIcon(String name, String imageUrl) {
             this.name = name;
-            this.resourceName = resourceName;
-            this.resourceId = resourceId;
+            this.imageUrl = imageUrl;
         }
 
         public String getName() { return name; }
-        public String getResourceName() { return resourceName; }
-        public int getResourceId() { return resourceId; }
+        public String getImageUrl() { return imageUrl; }
         
         @Override
         public String toString() {
             return name;
         }
+    }
+
+    private boolean isHttpUrl(String value) {
+        if (value == null) return false;
+        String lower = value.trim().toLowerCase(Locale.ROOT);
+        return lower.startsWith("http://") || lower.startsWith("https://");
     }
 }

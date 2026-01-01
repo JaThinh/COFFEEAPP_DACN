@@ -4,17 +4,17 @@ import android.content.Intent;
 import android.os.Bundle;
 import androidx.appcompat.app.AppCompatActivity;
 import com.example.myapplication.UI.Home.HomeActivity;
-import com.example.myapplication.databinding.ActivityOrderSuccessBinding;
+import com.example.myapplication.databinding.ActivityOrderSuccessfulBinding;
 
 public class OrderSuccessActivity extends AppCompatActivity {
 
-    private ActivityOrderSuccessBinding binding;
+    private ActivityOrderSuccessfulBinding binding;
     private String orderId;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        binding = ActivityOrderSuccessBinding.inflate(getLayoutInflater());
+        binding = ActivityOrderSuccessfulBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
         orderId = getIntent().getStringExtra("ORDER_ID");

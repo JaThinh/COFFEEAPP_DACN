@@ -1,152 +1,312 @@
 <?xml version="1.0" encoding="utf-8"?>
 <androidx.cardview.widget.CardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/item_order_card"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_margin="8dp"
-    app:cardCornerRadius="8dp"
-    app:cardElevation="4dp">
+    android:layout_marginHorizontal="14dp"
+    android:layout_marginVertical="8dp"
+    app:cardCornerRadius="16dp"
+    app:cardUseCompatPadding="false"
+    app:cardElevation="4dp"
+    android:foreground="?attr/selectableItemBackground"
+    android:clickable="true"
+    android:focusable="true"
+    app:cardBackgroundColor="@color/white">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="16dp">
+        android:orientation="vertical">
 
-        <!-- Header: Mã đơn + Trạng thái -->
+        <!-- Colored Status Bar (Top indicator) -->
+        <View
+            android:id="@+id/status_bar"
+            android:layout_width="match_parent"
+            android:layout_height="4dp"
+            android:background="@color/header_color" />
+
+        <!-- Main Content -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:weightSum="2">
+            android:orientation="vertical"
+            android:padding="16dp">
 
-            <TextView
-                android:id="@+id/tv_order_id"
-                android:layout_width="0dp"
+            <!-- Row 1: Thumbnail + Customer Name + Status Badge -->
+            <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1.4"
-                android:text="Mã đơn: #123456"
-                android:textStyle="bold"
-                android:textSize="16sp"
-                android:textColor="@android:color/black" />
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:layout_marginBottom="8dp">
 
-            <TextView
-                android:id="@+id/tv_order_status"
-                android:layout_width="0dp"
+                <!-- Left Thumbnail -->
+                <ImageView
+                    android:id="@+id/iv_thumbnail"
+                    android:layout_width="56dp"
+                    android:layout_height="56dp"
+                    android:src="@drawable/ic_coffee_placeholder"
+                    android:scaleType="centerCrop"
+                    android:contentDescription="@string/app_name"
+                    android:layout_marginEnd="12dp"
+                    android:visibility="gone" />
+
+                <!-- Title + Secondary Info -->
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/tv_customer_name"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Nguyễn Văn A"
+                        android:textColor="#1A1A1A"
+                        android:textSize="18sp"
+                        android:textStyle="bold"
+                        android:letterSpacing="0.01" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:layout_marginTop="4dp">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Mã: "
+                            android:textColor="#999999"
+                            android:textSize="12sp" />
+
+                        <TextView
+                            android:id="@+id/tv_order_id"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="#OHV7FL1"
+                            android:textColor="#666666"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text=" • "
+                            android:textColor="#CCCCCC"
+                            android:textSize="12sp"
+                            android:layout_marginHorizontal="6dp" />
+
+                        <TextView
+                            android:id="@+id/tv_order_date"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="27/12/2025 21:08"
+                            android:textColor="#999999"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- Status Badge -->
+                <TextView
+                    android:id="@+id/tv_order_status"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:paddingHorizontal="14dp"
+                    android:paddingVertical="7dp"
+                    android:background="@drawable/bg_status_chip"
+                    android:text="Chờ xác nhận"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    android:textColor="@android:color/white"
+                    android:layout_marginStart="8dp"
+                    android:elevation="2dp" />
+            </LinearLayout>
+
+            <!-- Row 2: Price (Prominent - Full Width Highlight) -->
+            <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="0.6"
-                android:text="Pending"
-                android:textAlignment="viewEnd"
-                android:textStyle="bold"
-                android:textColor="#FFA500" />
-        </LinearLayout>
+                android:layout_marginHorizontal="-16dp"
+                android:layout_marginTop="12dp"
+                android:layout_marginBottom="12dp"
+                android:background="#FFF3E0"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:padding="12dp">
 
-        <TextView
-            android:id="@+id/tv_order_date"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Ngày đặt: 12/05/2024 10:30"
-            android:textSize="12sp"
-            android:layout_marginTop="4dp"
-            android:textColor="@android:color/darker_gray" />
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="💰 Tổng tiền:"
+                    android:textColor="#666666"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
 
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:background="#E0E0E0"
-            android:layout_marginVertical="8dp"/>
+                <TextView
+                    android:id="@+id/tv_order_total"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="70.000 ₫"
+                    android:textColor="#BF360C"
+                    android:textSize="20sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
 
-        <!-- Thông tin khách -->
-        <TextView
-            android:id="@+id/tv_customer_name"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Khách: Nguyễn Văn A"
-            android:textStyle="bold"
-            android:textColor="@android:color/black" />
-            
-        <TextView
-            android:id="@+id/tv_customer_phone"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="SĐT: 0909123456"
-            android:layout_marginTop="2dp" />
+            <!-- Row 3: Contact Info (Compact) -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:layout_marginBottom="10dp">
 
-        <TextView
-            android:id="@+id/tv_customer_address"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Địa chỉ: 123 Đường ABC..."
-            android:layout_marginTop="2dp"
-            android:maxLines="2"
-            android:ellipsize="end" />
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical">
 
-        <!-- Divider -->
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:background="#EEEEEE"
-            android:layout_marginVertical="8dp"/>
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="☎ "
+                        android:textSize="14sp"
+                        android:layout_marginEnd="4dp" />
 
-        <!-- Chi tiết món ăn (Mới thêm) -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Đơn hàng:"
-            android:textSize="12sp"
-            android:textColor="#795548"/>
+                    <TextView
+                        android:id="@+id/tv_customer_phone"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="0901234567"
+                        android:textColor="#1A1A1A"
+                        android:textSize="12sp" />
+                </LinearLayout>
 
-        <TextView
-            android:id="@+id/tv_order_items"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="- 1x Cà phê đá\n- 2x Trà sữa trân châu"
-            android:textSize="14sp"
-            android:textColor="#3E2723"
-            android:lineSpacingExtra="4dp"
-            android:layout_marginTop="4dp"
-            android:layout_marginBottom="8dp"/>
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical">
 
-        <!-- Tổng tiền -->
-        <TextView
-            android:id="@+id/tv_order_total"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Tổng tiền: 50.000đ"
-            android:textSize="16sp"
-            android:textStyle="bold"
-            android:textColor="#E91E63"
-            android:layout_gravity="end" />
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="📍 "
+                        android:textSize="14sp"
+                        android:layout_marginEnd="4dp" />
 
-        <!-- Nút hành động -->
-        <LinearLayout
-            android:id="@+id/layout_action_buttons"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:layout_marginTop="12dp"
-            android:weightSum="2">
+                    <TextView
+                        android:id="@+id/tv_customer_address"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="Quận 1..."
+                        android:textColor="#1A1A1A"
+                        android:textSize="12sp"
+                        android:maxLines="1"
+                        android:ellipsize="end" />
+                </LinearLayout>
+            </LinearLayout>
 
-            <Button
+            <!-- Row 4: Items Section -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:background="#FAFAFA"
+                android:padding="12dp"
+                android:layout_marginHorizontal="-16dp"
+                android:layout_marginBottom="14dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:layout_marginBottom="8dp">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="☕ Sản phẩm"
+                        android:textSize="13sp"
+                        android:textStyle="bold"
+                        android:textColor="#1A1A1A" />
+
+                    <TextView
+                        android:id="@+id/item_count"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="4"
+                        android:textColor="@android:color/white"
+                        android:textSize="12sp"
+                        android:textStyle="bold"
+                        android:background="#BF360C"
+                        android:paddingHorizontal="10dp"
+                        android:paddingVertical="4dp"
+                        android:layout_marginStart="8dp"
+                        android:elevation="1dp" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/tv_order_items"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="• 1x Cà phê sữa\n• 2x Bánh ngọt"
+                    android:textColor="#666666"
+                    android:textSize="12sp"
+                    android:lineSpacingExtra="3dp" />
+            </LinearLayout>
+
+            <!-- Row 5: Action Button (Conditional) -->
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn_confirm"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="Xác nhận"
-                android:backgroundTint="#4CAF50"
+                android:layout_width="match_parent"
+                android:layout_height="46dp"
+                android:text="CẬP NHẬT TRẠNG THÁI"
+                android:textSize="12.5sp"
                 android:textColor="@android:color/white"
-                android:layout_marginEnd="4dp" />
+                android:textStyle="bold"
+                android:backgroundTint="@color/header_color"
+                android:paddingHorizontal="12dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                app:cornerRadius="12dp"
+                app:icon="@drawable/ic_edit"
+                app:iconGravity="textStart"
+                app:iconPadding="8dp"
+                app:iconSize="18dp"
+                app:iconTint="@android:color/white"
+                style="@style/Widget.MaterialComponents.Button" />
 
-            <Button
-                android:id="@+id/btn_cancel"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="Hủy đơn"
-                android:backgroundTint="#F44336"
-                android:textColor="@android:color/white"
-                android:layout_marginStart="4dp" />
+            <!-- Completed State Button (Initially Hidden) -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_reorder"
+                android:layout_width="match_parent"
+                android:layout_height="50dp"
+                android:text="XEM CHI TIẾT"
+                android:textSize="13sp"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                android:textColor="@color/header_color"
+                android:textStyle="bold"
+                app:cornerRadius="10dp"
+                app:strokeColor="@color/header_color"
+                app:strokeWidth="2dp"
+                app:icon="@android:drawable/ic_menu_info_details"
+                app:iconGravity="textStart"
+                app:iconSize="20dp"
+                app:iconTint="@color/header_color"
+                android:visibility="gone" />
+
         </LinearLayout>
-
     </LinearLayout>
+
 </androidx.cardview.widget.CardView>

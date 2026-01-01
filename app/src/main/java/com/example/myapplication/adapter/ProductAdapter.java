@@ -1,6 +1,7 @@
 package com.example.myapplication.adapter;
 
-import android.graphics.Paint;
+import android.content.Context;
+import android.content.Intent;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -11,8 +12,14 @@ import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 import com.bumptech.glide.Glide;
 import com.bumptech.glide.load.engine.DiskCacheStrategy;
+import com.bumptech.glide.load.resource.bitmap.CenterCrop;
+import com.bumptech.glide.load.resource.bitmap.RoundedCorners;
+import com.bumptech.glide.request.RequestOptions;
 import com.example.myapplication.R;
+import com.example.myapplication.UI.admin.AdminMaintainActivity;
 import com.example.myapplication.model.Product;
+import com.example.myapplication.util.ImagePlaceholders;
+import java.text.Normalizer;
 import java.text.NumberFormat;
 import java.util.List;
 import java.util.Locale;
@@ -50,11 +57,6 @@ public class ProductAdapter extends RecyclerView.Adapter<ProductAdapter.ProductV
     }
 
     @Override
-    public int getItemViewType(int position) {
-        return R.layout.item_product_grid;
-    }
-
-    @Override
     public int getItemCount() {
         return productList != null ? productList.size() : 0;
     }
@@ -72,6 +74,7 @@ public class ProductAdapter extends RecyclerView.Adapter<ProductAdapter.ProductV
 
         public ProductViewHolder(@NonNull View itemView) {
             super(itemView);
+            // Mapping UI components
             productImage = itemView.findViewById(R.id.product_image);
             productName = itemView.findViewById(R.id.product_name);
             productDescription = itemView.findViewById(R.id.product_description);
@@ -84,78 +87,31 @@ public class ProductAdapter extends RecyclerView.Adapter<ProductAdapter.ProductV
         void bind(final Product product, final OnProductClickListener listener) {
             if (product == null) return;
 
+            // 1. Set text data
             productName.setText(product.getName());
+            productPrice.setText(NumberFormat.getCurrencyInstance(new Locale("vi", "VN")).format(product.getPrice()));
+            if (productDescription != null) productDescription.setText(product.getDescription());
+            if (productRating != null) productRating.setText(String.valueOf(product.getRating()));
 
-            if (product.getDescription() != null && !product.getDescription().isEmpty()) {
-                productDescription.setText(product.getDescription());
-                productDescription.setVisibility(View.VISIBLE);
-            } else {
-                productDescription.setVisibility(View.GONE);
+            // 2. IMAGE LOADING (Glide) - Fixed to use proper URL and placeholders
+            String imageUrl = product.getProductImageUrl();
+
+            Glide.with(itemView.getContext())
+                    .load(imageUrl != null && !imageUrl.isEmpty() ? imageUrl : R.drawable.ic_coffee_placeholder)
+                    .apply(new RequestOptions().transform(new CenterCrop(), new RoundedCorners(16)))
+                    .placeholder(R.drawable.ic_coffee_placeholder) // Placeholder while loading
+                    .error(R.drawable.ic_coffee_placeholder)       // Error image if link is broken
+                    .diskCacheStrategy(DiskCacheStrategy.ALL)
+                    .into(productImage);
+
+            // 3. Click listeners
+            itemView.setOnClickListener(v -> listener.onProductClick(product, productImage));
+            addToCartButton.setOnClickListener(v -> listener.onAddToCartClick(product, productImage));
+            
+            if (favoriteIcon != null) {
+                favoriteIcon.setImageResource(product.isFavorite() ? R.drawable.ic_favorite_filled : R.drawable.ic_favorite_border);
+                favoriteIcon.setOnClickListener(v -> listener.onFavoriteClick(product, !product.isFavorite()));
             }
-
-            NumberFormat currencyFormat = NumberFormat.getCurrencyInstance(new Locale("vi", "VN"));
-            productPrice.setText(currencyFormat.format(product.getPrice()));
-
-            if (product.getRatingCount() > 0) {
-                productRating.setText(String.format(Locale.US, "%.1f", product.getRating()));
-                productRating.setVisibility(View.VISIBLE);
-            } else {
-                productRating.setVisibility(View.GONE);
-            }
-
-            // Xử lý hiển thị ảnh: Drawable ID, URL (Glide), hoặc Drawable Name (getIdentifier)
-            if (product.getImageResId() != 0) {
-                // Trường hợp ảnh set cứng bằng ID (thường dùng cho data mẫu trong code)
-                Glide.with(itemView.getContext())
-                        .load(product.getImageResId())
-                        .centerCrop()
-                        .placeholder(R.drawable.product_image_placeholder)
-                        .error(R.drawable.product_image_error)
-                        .into(productImage);
-            } else if (product.getImageUrl() != null && !product.getImageUrl().isEmpty()) {
-                String imageUrl = product.getImageUrl();
-                
-                if (imageUrl.startsWith("http")) {
-                    // Trường hợp là URL online -> Dùng Glide
-                    Glide.with(itemView.getContext())
-                            .load(imageUrl)
-                            .centerCrop()
-                            .diskCacheStrategy(DiskCacheStrategy.ALL)
-                            .placeholder(R.drawable.product_image_placeholder)
-                            .error(R.drawable.product_image_error)
-                            .into(productImage);
-                } else {
-                    // Trường hợp là tên file drawable (vd: "ic_coffee") -> Dùng getIdentifier
-                    int resId = itemView.getContext().getResources().getIdentifier(imageUrl, "drawable", itemView.getContext().getPackageName());
-                    if (resId != 0) {
-                        productImage.setImageResource(resId);
-                    } else {
-                        // Nếu không tìm thấy drawable thì hiện ảnh placeholder
-                        productImage.setImageResource(R.drawable.product_image_placeholder);
-                    }
-                }
-            } else {
-                productImage.setImageResource(R.drawable.product_image_placeholder);
-            }
-
-            favoriteIcon.setSelected(product.isFavorite());
-
-            itemView.setOnClickListener(v -> {
-                if (listener != null) listener.onProductClick(product, productImage);
-            });
-
-            addToCartButton.setOnClickListener(v -> {
-                if (listener != null) listener.onAddToCartClick(product, productImage);
-            });
-
-            favoriteIcon.setOnClickListener(v -> {
-                if (listener != null) {
-                    boolean isNowFavorite = !product.isFavorite();
-                    product.setFavorite(isNowFavorite);
-                    favoriteIcon.setSelected(isNowFavorite);
-                    listener.onFavoriteClick(product, isNowFavorite);
-                }
-            });
         }
     }
 }

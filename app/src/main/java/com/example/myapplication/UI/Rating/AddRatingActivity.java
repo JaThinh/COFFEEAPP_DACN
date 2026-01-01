@@ -69,10 +69,16 @@ public class AddRatingActivity extends AppCompatActivity {
                 Product product = snapshot.getValue(Product.class);
                 if (product != null) {
                     binding.tvProductName.setText(product.getName());
-                    Glide.with(AddRatingActivity.this)
-                            .load(product.getImageUrl())
-                            .placeholder(R.drawable.coffee_image)
-                            .into(binding.ivProductImage);
+                    String prodImage = product.getImageUrl();
+                    if (prodImage != null && !prodImage.isEmpty()) {
+                        Glide.with(AddRatingActivity.this)
+                                .load(prodImage)
+                                .placeholder(R.drawable.ic_coffee_placeholder)
+                                .error(R.drawable.ic_coffee_placeholder)
+                                .into(binding.ivProductImage);
+                    } else {
+                        binding.ivProductImage.setImageResource(R.drawable.ic_coffee_placeholder);
+                    }
                 }
             }
 
@@ -121,7 +127,7 @@ public class AddRatingActivity extends AppCompatActivity {
         String userName = currentUser.getDisplayName() != null ? currentUser.getDisplayName() : "Người dùng ẩn danh";
         long timestamp = System.currentTimeMillis();
 
-        Rating rating = new Rating(ratingId, userId, userName, ratingValue, comment, timestamp);
+        Rating rating = new Rating(ratingId, userId, userName, productId, ratingValue, comment, timestamp);
 
         // Save the new rating
         ratingRef.child(ratingId).setValue(rating).addOnCompleteListener(task -> {

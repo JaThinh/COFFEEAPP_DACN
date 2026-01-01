@@ -2,72 +2,65 @@ package com.example.myapplication.model;
 
 import android.os.Parcel;
 import android.os.Parcelable;
+import com.google.firebase.database.PropertyName;
+import com.google.firebase.database.Exclude;
+import com.google.firebase.database.IgnoreExtraProperties;
 import java.io.Serializable;
 
+@IgnoreExtraProperties
 public class CartItem implements Parcelable, Serializable {
+    private String id;
+    private String name;
+    private double price;
     private String productId;
     private String productName;
-    private double productPrice; // Unit price
+    private double productPrice;
     private int quantity;
-    
-    private String productSize;
-    private String productSugar;
-    private String productIce;
-    private String productToppings;
-    
-    private String imageUrl; // URL (Firebase/Web) or Base64
-    private int imageResId; // Local drawable resource ID
-    
+    private String imageUrl;
     private String category;
+    private String size;
+    private String sugar;
+    private String ice;
+    private String toppings;
+    // absorb extra DB fields to avoid ClassMapper warnings
+    private String stability;
 
     public CartItem() {
-        // Default constructor required for Firebase
     }
 
-    // Constructor đầy đủ
-    public CartItem(String productId, String productName, double productPrice, int quantity, 
-                   String productSize, String productSugar, String productIce, String category,
-                   String imageUrl) {
-        this.productId = productId;
-        this.productName = productName;
-        this.productPrice = productPrice;
+    // Constructor 10 tham số theo yêu cầu
+    public CartItem(String id, String name, double price, int quantity, 
+                    String size, String sugar, String ice, String toppings, 
+                    String imageUrl, String category) {
+        this.id = id;
+        this.productId = id;
+        this.name = name;
+        this.productName = name;
+        this.price = price;
+        this.productPrice = price;
         this.quantity = quantity;
-        this.productSize = productSize;
-        this.productSugar = productSugar;
-        this.productIce = productIce;
-        this.category = category;
+        this.size = size;
+        this.sugar = sugar;
+        this.ice = ice;
+        this.toppings = toppings;
         this.imageUrl = imageUrl;
-    }
-
-    // Constructor legacy (để tương thích code cũ nếu có)
-    public CartItem(String productId, String productName, double productPrice, String imageUrl,
-                   int quantity, String productSize, String productSugar, String productIce,
-                   String toppings, String category) {
-        this.productId = productId;
-        this.productName = productName;
-        this.productPrice = productPrice;
-        this.imageUrl = imageUrl;
-        this.quantity = quantity;
-        this.productSize = productSize;
-        this.productSugar = productSugar;
-        this.productIce = productIce;
-        this.productToppings = toppings;
         this.category = category;
     }
 
-    // --- Parcelable Implementation ---
     protected CartItem(Parcel in) {
+        id = in.readString();
+        name = in.readString();
+        price = in.readDouble();
         productId = in.readString();
         productName = in.readString();
         productPrice = in.readDouble();
         quantity = in.readInt();
-        productSize = in.readString();
-        productSugar = in.readString();
-        productIce = in.readString();
-        productToppings = in.readString();
         imageUrl = in.readString();
-        imageResId = in.readInt();
         category = in.readString();
+        size = in.readString();
+        sugar = in.readString();
+        ice = in.readString();
+        toppings = in.readString();
     }
 
     public static final Creator<CartItem> CREATOR = new Creator<CartItem>() {
@@ -89,76 +82,84 @@ public class CartItem implements Parcelable, Serializable {
 
     @Override
     public void writeToParcel(Parcel dest, int flags) {
+        dest.writeString(id);
+        dest.writeString(name);
+        dest.writeDouble(price);
         dest.writeString(productId);
         dest.writeString(productName);
         dest.writeDouble(productPrice);
         dest.writeInt(quantity);
-        dest.writeString(productSize);
-        dest.writeString(productSugar);
-        dest.writeString(productIce);
-        dest.writeString(productToppings);
         dest.writeString(imageUrl);
-        dest.writeInt(imageResId);
         dest.writeString(category);
+        dest.writeString(size);
+        dest.writeString(sugar);
+        dest.writeString(ice);
+        dest.writeString(toppings);
     }
 
+    // --- METHODS TO FIX COMPILATION ERRORS & COMPATIBILITY ---
+    public String getProductImageUrl() { return getImageUrl(); }
+    public void setProductImage(String url) { setImageUrl(url); }
+    public double getProductPrice() { return getPrice(); }
+    public void setProductPrice(double price) { setPrice(price); }
+    public double getUnitPrice() { return getPrice(); }
+    public void setUnitPrice(double price) { setPrice(price); }
+    public void setProductId(String id) { this.id = id; this.productId = id; }
+    public void setProductName(String name) { this.name = name; this.productName = name; }
+    public void setImageResId(int id) { }
+    public int getImageResId() { return 0; }
+
     // --- GETTERS & SETTERS ---
+    public String getId() { return id != null ? id : productId; }
+    public void setId(String id) { this.id = id; this.productId = id; }
 
-    public String getProductId() { return productId; }
-    public void setProductId(String productId) { this.productId = productId; }
+    public String getName() { return name != null ? name : productName; }
+    public void setName(String name) { this.name = name; this.productName = name; }
 
-    public String getProductName() { return productName; }
-    public void setProductName(String productName) { this.productName = productName; }
-    
-    // Alias getter
-    public String getName() { return productName; }
-    public void setName(String name) { this.productName = name; }
+    public double getPrice() { return price > 0 ? price : productPrice; }
+    public void setPrice(double price) { this.price = price; this.productPrice = price; }
 
-    public double getProductPrice() { return productPrice; }
-    public void setProductPrice(double productPrice) { this.productPrice = productPrice; }
-    
-    // Alias getter
-    public double getUnitPrice() { return productPrice; }
+    public String getImageUrl() { return imageUrl; }
+    public void setImageUrl(String imageUrl) { this.imageUrl = imageUrl; }
 
     public int getQuantity() { return quantity; }
     public void setQuantity(int quantity) { this.quantity = quantity; }
 
-    public String getProductSize() { return productSize; }
-    public void setProductSize(String productSize) { this.productSize = productSize; }
-    // Alias
-    public String getSize() { return productSize; }
-    public void setSize(String size) { this.productSize = size; }
-
-    public String getProductSugar() { return productSugar; }
-    public void setProductSugar(String productSugar) { this.productSugar = productSugar; }
-    // Alias
-    public String getSugar() { return productSugar; }
-    public void setSugar(String sugar) { this.productSugar = sugar; }
-
-    public String getProductIce() { return productIce; }
-    public void setProductIce(String productIce) { this.productIce = productIce; }
-    // Alias
-    public String getIce() { return productIce; }
-    public void setIce(String ice) { this.productIce = ice; }
-    
-    public String getProductToppings() { return productToppings; }
-    public void setProductToppings(String productToppings) { this.productToppings = productToppings; }
-    // Alias
-    public String getToppings() { return productToppings; }
-
+    public String getProductId() { return getId(); }
+    public String getProductName() { return getName(); }
     public String getCategory() { return category; }
     public void setCategory(String category) { this.category = category; }
+    public String getSize() { return size; }
+    public void setSize(String size) { this.size = size; }
+    public String getSugar() { return sugar; }
+    public void setSugar(String sugar) { this.sugar = sugar; }
+    public String getIce() { return ice; }
+    public void setIce(String ice) { this.ice = ice; }
+    public String getToppings() { return toppings; }
+    public void setToppings(String toppings) { this.toppings = toppings; }
+    @Exclude
+    public String getStability() { return stability; }
+    @Exclude
+    public void setStability(String stability) { this.stability = stability; }
 
-    public String getImageUrl() { return imageUrl; }
-    public void setImageUrl(String imageUrl) { this.imageUrl = imageUrl; }
-    // Alias
-    public String getProductImage() { return imageUrl; }
-    public void setProductImage(String productImage) { this.imageUrl = productImage; }
+    // --- Firebase alias mappings to match legacy keys ---
+    @PropertyName("productSize")
+    public String getProductSize() { return getSize(); }
+    @PropertyName("productSize")
+    public void setProductSize(String v) { setSize(v); }
 
-    public int getImageResId() { return imageResId; }
-    public void setImageResId(int imageResId) { this.imageResId = imageResId; }
-    
-    public double getTotalPrice() {
-        return productPrice * quantity;
-    }
+    @PropertyName("productSugar")
+    public String getProductSugar() { return getSugar(); }
+    @PropertyName("productSugar")
+    public void setProductSugar(String v) { setSugar(v); }
+
+    @PropertyName("productIce")
+    public String getProductIce() { return getIce(); }
+    @PropertyName("productIce")
+    public void setProductIce(String v) { setIce(v); }
+
+    @PropertyName("totalPrice")
+    public double getTotalPriceAlias() { return getPrice(); }
+    @PropertyName("totalPrice")
+    public void setTotalPriceAlias(double v) { setPrice(v); }
 }

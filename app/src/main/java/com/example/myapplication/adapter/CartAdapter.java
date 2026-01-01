@@ -1,13 +1,19 @@
 package com.example.myapplication.adapter;
 
 import android.view.LayoutInflater;
+import android.view.View;
 import android.view.ViewGroup;
+import android.widget.Button;
+import android.widget.ImageView;
+import android.widget.TextView;
+
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
+
 import com.example.myapplication.R;
-import com.example.myapplication.databinding.ItemCartBinding;
 import com.bumptech.glide.Glide;
 import com.example.myapplication.model.CartItem;
+
 import java.text.NumberFormat;
 import java.util.List;
 import java.util.Locale;
@@ -31,13 +37,14 @@ public class CartAdapter extends RecyclerView.Adapter<CartAdapter.CartViewHolder
     @NonNull
     @Override
     public CartViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        ItemCartBinding binding = ItemCartBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false);
-        return new CartViewHolder(binding);
+        View itemView = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_cart_product, parent, false);
+        return new CartViewHolder(itemView);
     }
 
     @Override
     public void onBindViewHolder(@NonNull CartViewHolder holder, int position) {
         CartItem cartItem = cartItems.get(position);
+        if (cartItem == null) return;
         holder.bind(cartItem, listener);
     }
 
@@ -52,54 +59,74 @@ public class CartAdapter extends RecyclerView.Adapter<CartAdapter.CartViewHolder
     }
 
     static class CartViewHolder extends RecyclerView.ViewHolder {
-        private ItemCartBinding binding;
+        ImageView imgProduct;
+        TextView tvProductName;
+        TextView tvPrice;
+        TextView tvQuantity;
+        Button btnMinus;
+        Button btnPlus;
+        Button btnRemove;
 
-        public CartViewHolder(ItemCartBinding binding) {
-            super(binding.getRoot());
-            this.binding = binding;
+        public CartViewHolder(@NonNull View itemView) {
+            super(itemView);
+            imgProduct = itemView.findViewById(R.id.imgProduct);
+            tvProductName = itemView.findViewById(R.id.tvProductName);
+            tvPrice = itemView.findViewById(R.id.tvPrice);
+            tvQuantity = itemView.findViewById(R.id.tvQuantity);
+            btnMinus = itemView.findViewById(R.id.btnMinus);
+            btnPlus = itemView.findViewById(R.id.btnPlus);
+            btnRemove = itemView.findViewById(R.id.btnRemove);
         }
 
         public void bind(final CartItem cartItem, final CartItemListener listener) {
             if (cartItem == null) return;
 
-            binding.tvCartItemName.setText(cartItem.getProductName());
-            binding.tvQuantity.setText(String.valueOf(cartItem.getQuantity()));
+            tvProductName.setText(cartItem.getProductName());
+            tvQuantity.setText(String.valueOf(cartItem.getQuantity()));
 
-            String imgUrl = cartItem.getImageUrl();
-            if (imgUrl != null && !imgUrl.isEmpty()) {
-                Glide.with(binding.getRoot().getContext())
+            String imgUrl = cartItem.getProductImageUrl();
+            if (imgUrl != null) imgUrl = imgUrl.trim();
+            boolean looksLikeUrl = imgUrl != null && !imgUrl.isEmpty() && (imgUrl.startsWith("http") || imgUrl.contains("cloudinary.com"));
+            if (looksLikeUrl) {
+                Glide.with(itemView.getContext())
                         .load(imgUrl)
-                        .placeholder(R.drawable.ic_coffee)
-                        .error(R.drawable.ic_coffee)
-                        .into(binding.ivCartItemImage);
-            } else if (cartItem.getImageResId() != 0) {
-                binding.ivCartItemImage.setImageResource(cartItem.getImageResId());
+                        .placeholder(R.drawable.ic_coffee_placeholder)
+                        .error(R.drawable.ic_coffee_placeholder)
+                        .into(imgProduct);
             } else {
-                binding.ivCartItemImage.setImageResource(R.drawable.ic_coffee);
+                String fallbackUrl = pickFallbackImageUrl(cartItem.getProductName());
+                Glide.with(itemView.getContext())
+                        .load(fallbackUrl)
+                        .placeholder(R.drawable.ic_coffee_placeholder)
+                        .error(R.drawable.ic_coffee_placeholder)
+                        .into(imgProduct);
             }
 
             NumberFormat formatter = NumberFormat.getCurrencyInstance(new Locale("vi", "VN"));
-            binding.tvCartItemPrice.setText(formatter.format(cartItem.getProductPrice()));
+            tvPrice.setText(formatter.format(cartItem.getProductPrice()));
 
-            StringBuilder optionsText = new StringBuilder();
-            if (cartItem.getSize() != null && !cartItem.getSize().isEmpty()) {
-                optionsText.append("Size: ").append(cartItem.getSize());
-            }
-            if (cartItem.getSugar() != null && !cartItem.getSugar().isEmpty()) {
-                if (optionsText.length() > 0) optionsText.append(", ");
-                optionsText.append("Đường: ").append(cartItem.getSugar());
-            }
-            if (cartItem.getIce() != null && !cartItem.getIce().isEmpty()) {
-                if (optionsText.length() > 0) optionsText.append(", ");
-                optionsText.append("Đá: ").append(cartItem.getIce());
-            }
-            binding.tvCartItemOptions.setText(optionsText.toString());
-
-            if(listener != null) {
-                binding.btnIncreaseQuantity.setOnClickListener(v -> listener.onIncrease(cartItem));
-                binding.btnDecreaseQuantity.setOnClickListener(v -> listener.onDecrease(cartItem));
-                binding.btnRemoveItem.setOnClickListener(v -> listener.onRemove(cartItem));
+            if (listener != null) {
+                btnPlus.setOnClickListener(v -> listener.onIncrease(cartItem));
+                btnMinus.setOnClickListener(v -> listener.onDecrease(cartItem));
+                btnRemove.setOnClickListener(v -> listener.onRemove(cartItem));
             }
         }
+    }
+
+    private static String pickFallbackImageUrl(String nameRaw) {
+        String name = normalizeForSearch(nameRaw);
+        if (name.contains("tra sua")) return "https://res.cloudinary.com/dqdexwjxg/image/upload/v1766145086/ic_milktea_noaaqo.png";
+        if (name.contains("tra")) return "https://res.cloudinary.com/dqdexwjxg/image/upload/v1766145097/ic_tea_image_1_vrela1.png";
+        if (name.contains("nuoc") || name.contains("ep") || name.contains("juice")) return "https://res.cloudinary.com/dqdexwjxg/image/upload/v1766145097/ic_juice_u9ta8m.png";
+        if (name.contains("banh") || name.contains("cake")) return "https://res.cloudinary.com/dqdexwjxg/image/upload/v1766145062/ic_cake_1_wosmwi.png";
+        if (name.contains("ca phe")) return "https://res.cloudinary.com/dqdexwjxg/image/upload/v1766145075/ic_coffee_teyxac.png";
+        return "https://res.cloudinary.com/dqdexwjxg/image/upload/v1766145104/ic_placeholder5_fusgyj.png";
+    }
+
+    private static String normalizeForSearch(String input) {
+        if (input == null) return "";
+        String lower = input.trim().toLowerCase(Locale.ROOT);
+        String normalized = java.text.Normalizer.normalize(lower, java.text.Normalizer.Form.NFD);
+        return normalized.replaceAll("\\p{InCombiningDiacriticalMarks}+", "");
     }
 }

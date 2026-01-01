@@ -31,6 +31,7 @@ public class RevenueChartActivity extends AppCompatActivity {
         if (getSupportActionBar() != null) {
             getSupportActionBar().setDisplayHomeAsUpEnabled(true);
             getSupportActionBar().setDisplayShowHomeEnabled(true);
+            getSupportActionBar().setTitle("Thống kê doanh thu");
         }
         toolbar.setNavigationOnClickListener(new View.OnClickListener() {
             @Override

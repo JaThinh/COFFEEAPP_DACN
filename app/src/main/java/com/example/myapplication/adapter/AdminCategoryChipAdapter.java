@@ -4,13 +4,14 @@ import android.content.Context;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.myapplication.R;
 import com.example.myapplication.model.Category;
-import com.google.android.material.chip.Chip;
 
 import java.util.List;
 
@@ -19,7 +20,7 @@ public class AdminCategoryChipAdapter extends RecyclerView.Adapter<AdminCategory
     private List<Category> categoryList;
     private Context context;
     private OnCategoryChipClickListener listener;
-    private int selectedPosition = 0; // Default: "Tất cả"
+    private int selectedPosition = 0; // Default: "Tất cả" at index 0
 
     public interface OnCategoryChipClickListener {
         void onCategoryClick(Category category);
@@ -41,11 +42,21 @@ public class AdminCategoryChipAdapter extends RecyclerView.Adapter<AdminCategory
     @Override
     public void onBindViewHolder(@NonNull ChipViewHolder holder, int position) {
         Category category = categoryList.get(position);
-        holder.chip.setText(category.getName());
-        
-        holder.chip.setChecked(position == selectedPosition);
+        holder.tvCategoryName.setText(category.getName());
 
-        holder.chip.setOnClickListener(v -> {
+        // No longer setting icon resource as the ImageView is removed from the layout
+        
+        // Handle selection state
+        if (position == selectedPosition) {
+             holder.tvCategoryName.setSelected(true);
+             holder.tvCategoryName.setTextColor(ContextCompat.getColor(context, R.color.white)); // Text color for selected state
+        } else {
+             holder.tvCategoryName.setSelected(false);
+             holder.tvCategoryName.setTextColor(ContextCompat.getColor(context, R.color.text_secondary)); // Text color for default state
+        }
+
+        // Set click listener on the TextView itself
+        holder.tvCategoryName.setOnClickListener(v -> {
             int previousPosition = selectedPosition;
             selectedPosition = holder.getAdapterPosition();
             notifyItemChanged(previousPosition);
@@ -63,11 +74,11 @@ public class AdminCategoryChipAdapter extends RecyclerView.Adapter<AdminCategory
     }
 
     public static class ChipViewHolder extends RecyclerView.ViewHolder {
-        Chip chip;
+        TextView tvCategoryName;
 
         public ChipViewHolder(@NonNull View itemView) {
             super(itemView);
-            chip = (Chip) itemView;
+            tvCategoryName = itemView.findViewById(R.id.tv_category_name);
         }
     }
 }

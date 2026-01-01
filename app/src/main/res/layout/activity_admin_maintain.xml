@@ -20,37 +20,50 @@
     <EditText
         android:id="@+id/maintain_product_name"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="48dp"
         android:layout_marginTop="20dp"
         android:hint="Tên sản phẩm"
         android:inputType="textPersonName"
+        android:gravity="center_vertical"
+        android:paddingStart="12dp"
+        android:paddingEnd="12dp"
         app:layout_constraintTop_toBottomOf="@+id/maintain_product_image" />
 
     <EditText
         android:id="@+id/maintain_product_price"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="48dp"
         android:layout_marginTop="10dp"
         android:hint="Giá sản phẩm"
         android:inputType="numberDecimal"
+        android:gravity="center_vertical"
+        android:paddingStart="12dp"
+        android:paddingEnd="12dp"
         app:layout_constraintTop_toBottomOf="@+id/maintain_product_name" />
 
     <EditText
         android:id="@+id/maintain_product_description"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="120dp"
         android:layout_marginTop="10dp"
         android:hint="Mô tả sản phẩm"
         android:inputType="textMultiLine"
+        android:gravity="top"
+        android:paddingStart="12dp"
+        android:paddingEnd="12dp"
+        android:paddingTop="12dp"
         app:layout_constraintTop_toBottomOf="@+id/maintain_product_price" />
 
     <EditText
         android:id="@+id/maintain_product_category"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="48dp"
         android:layout_marginTop="10dp"
         android:hint="Danh mục sản phẩm"
         android:inputType="text"
+        android:gravity="center_vertical"
+        android:paddingStart="12dp"
+        android:paddingEnd="12dp"
         app:layout_constraintTop_toBottomOf="@+id/maintain_product_description" />
 
     <Button

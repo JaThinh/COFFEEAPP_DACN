@@ -38,13 +38,33 @@ public class ProductDetailActivity extends AppCompatActivity {
             Object obj = getIntent().getSerializableExtra("product");
             if (obj instanceof Product) {
                 product = (Product) obj;
+
+                // Use Cloudinary URL for image loading
+                if (product.getImageUrl() != null && !product.getImageUrl().isEmpty()) {
+                    Glide.with(this)
+                        .load(product.getImageUrl())
+                        .placeholder(R.drawable.ic_coffee_placeholder)
+                        .into(binding.ivProductImage);
+                } else {
+                    binding.ivProductImage.setImageResource(R.drawable.ic_coffee_placeholder);
+                }
             } else if (obj instanceof ProductGrid) {
                 productGrid = (ProductGrid) obj;
                 // Convert ProductGrid to Product for unified handling
                 product = new Product();
                 product.setId("temp_" + System.currentTimeMillis()); // Temp ID if not available
                 product.setName(productGrid.getName());
-                product.setPrice(productGrid.getPrice());
+                
+                // --- SỬA LỖI: Convert String price sang double an toàn ---
+                try {
+                    // Loại bỏ mọi ký tự không phải số (ví dụ dấu chấm, chữ đ)
+                    String cleanPrice = productGrid.getPrice().replaceAll("[^0-9]", "");
+                    product.setPrice(Double.parseDouble(cleanPrice));
+                } catch (Exception e) {
+                    product.setPrice(0); // Nếu lỗi set về 0
+                }
+                // --------------------------------------------------------
+
                 product.setDescription(productGrid.getDescription());
                 product.setCategoryName(productGrid.getCategory());
                 // Image handling slightly different, handled below
@@ -79,42 +99,23 @@ public class ProductDetailActivity extends AppCompatActivity {
         
         binding.tvProductDescription.setText(product.getDescription());
 
-        // Xử lý hiển thị ảnh
-        String imageUrl = product.getImageUrl();
-        int imageResId = 0;
-        
-        if (productGrid != null) {
-             imageResId = productGrid.getImageResId();
-        }
-        
-        // Ưu tiên URL / Base64
-        if (imageUrl != null && !imageUrl.isEmpty()) {
-            if (imageUrl.length() > 100) {
-                // Base64
-                try {
-                    byte[] decodedString = Base64.decode(imageUrl, Base64.DEFAULT);
-                    Bitmap decodedByte = BitmapFactory.decodeByteArray(decodedString, 0, decodedString.length);
-                    binding.ivProductImage.setImageBitmap(decodedByte);
-                } catch (Exception e) {
-                    binding.ivProductImage.setImageResource(R.drawable.ic_coffee_placeholder);
-                }
-            } else if (imageUrl.startsWith("http")) {
-                // URL online
-                Glide.with(this).load(imageUrl).into(binding.ivProductImage);
-            } else {
-                // Drawable name (vd: "ic_coffee")
-                int resId = getResources().getIdentifier(imageUrl, "drawable", getPackageName());
-                if (resId != 0) {
-                    binding.ivProductImage.setImageResource(resId);
-                } else {
-                    binding.ivProductImage.setImageResource(R.drawable.ic_coffee_placeholder);
-                }
-            }
-        } else if (imageResId != 0) {
-            // Resource ID từ ProductGrid
-            binding.ivProductImage.setImageResource(imageResId);
+        // Xử lý hiển thị ảnh: URL-only
+        String imageUrl = product.getProductImageUrl();
+        if (imageUrl != null) imageUrl = imageUrl.trim();
+        boolean looksLikeUrl = imageUrl != null && !imageUrl.isEmpty() && (imageUrl.startsWith("http") || imageUrl.contains("cloudinary.com"));
+        if (looksLikeUrl) {
+            Glide.with(this)
+                    .load(imageUrl)
+                    .placeholder(R.drawable.ic_coffee_placeholder)
+                    .error(R.drawable.ic_coffee_placeholder)
+                    .into(binding.ivProductImage);
         } else {
-             binding.ivProductImage.setImageResource(R.drawable.ic_coffee_placeholder);
+            String fallbackUrl = pickFallbackImageUrl(product);
+            Glide.with(this)
+                    .load(fallbackUrl)
+                    .placeholder(R.drawable.ic_coffee_placeholder)
+                    .error(R.drawable.ic_coffee_placeholder)
+                    .into(binding.ivProductImage);
         }
     }
 
@@ -144,7 +145,7 @@ public class ProductDetailActivity extends AppCompatActivity {
         item.setProductId(product.getId() != null ? product.getId() : "temp_" + System.currentTimeMillis());
         item.setProductName(product.getName());
         item.setProductPrice(product.getPrice());
-        item.setProductImage(product.getImageUrl()); // Lưu chuỗi ảnh (URL/Base64/DrawableName)
+        item.setProductImage(product.getProductImageUrl()); // Lưu URL ảnh
         item.setQuantity(quantity);
         item.setCategory(product.getCategoryName());
         
@@ -158,5 +159,23 @@ public class ProductDetailActivity extends AppCompatActivity {
         Toast.makeText(this, "Đã thêm " + quantity + " sản phẩm vào giỏ hàng", Toast.LENGTH_SHORT).show();
         // Có thể finish() để quay lại hoặc giữ nguyên
         // finish();
+    }
+
+    private String pickFallbackImageUrl(Product product) {
+        String name = normalizeForSearch(product.getName());
+        String category = normalizeForSearch(product.getCategoryName());
+        if (name.contains("tra sua") || category.contains("tra sua")) return "https://res.cloudinary.com/dqdexwjxg/image/upload/v1766145086/ic_milktea_noaaqo.png";
+        if (name.contains("tra") || category.contains("tra")) return "https://res.cloudinary.com/dqdexwjxg/image/upload/v1766145097/ic_tea_image_1_vrela1.png";
+        if (name.contains("nuoc") || name.contains("ep") || name.contains("juice") || category.contains("nuoc")) return "https://res.cloudinary.com/dqdexwjxg/image/upload/v1766145097/ic_juice_u9ta8m.png";
+        if (name.contains("banh") || name.contains("cake") || category.contains("banh")) return "https://res.cloudinary.com/dqdexwjxg/image/upload/v1766145062/ic_cake_1_wosmwi.png";
+        if (name.contains("ca phe") || category.contains("ca phe")) return "https://res.cloudinary.com/dqdexwjxg/image/upload/v1766145075/ic_coffee_teyxac.png";
+        return "https://res.cloudinary.com/dqdexwjxg/image/upload/v1766145104/ic_placeholder5_fusgyj.png";
+    }
+
+    private String normalizeForSearch(String input) {
+        if (input == null) return "";
+        String lower = input.trim().toLowerCase(Locale.ROOT);
+        String normalized = java.text.Normalizer.normalize(lower, java.text.Normalizer.Form.NFD);
+        return normalized.replaceAll("\\p{InCombiningDiacriticalMarks}+", "");
     }
 }

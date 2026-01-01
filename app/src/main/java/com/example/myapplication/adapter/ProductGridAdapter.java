@@ -11,6 +11,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.example.myapplication.R;
 import com.example.myapplication.model.ProductGrid;
 import com.bumptech.glide.Glide;
+import com.example.myapplication.util.ImagePlaceholders;
 import java.text.NumberFormat;
 import java.util.List;
 import java.util.Locale;
@@ -78,18 +79,22 @@ public class ProductGridAdapter extends RecyclerView.Adapter<ProductGridAdapter.
             
             favoriteButton.setSelected(product.isFavorite());
 
-            // Try load remote URL first, then fallback to drawable resource, otherwise placeholder
-            String imageUrl = product.getImageUrl();
-            if (imageUrl != null && !imageUrl.isEmpty()) {
+                String imageUrl = product.getImageUrl();
+            if (imageUrl != null) imageUrl = imageUrl.trim();
+            boolean looksLikeUrl = imageUrl != null && !imageUrl.isEmpty() && (imageUrl.startsWith("http") || imageUrl.contains("cloudinary.com"));
+            if (looksLikeUrl) {
                 Glide.with(itemView.getContext())
                         .load(imageUrl)
-                        .placeholder(R.drawable.ic_coffee)
-                        .error(R.drawable.ic_coffee)
+                        .placeholder(R.drawable.ic_coffee_placeholder)
+                    .error(R.drawable.ic_coffee_placeholder)
                         .into(productImage);
-            } else if (product.getImageResId() != 0) {
-                productImage.setImageResource(product.getImageResId());
             } else {
-                productImage.setImageResource(R.drawable.ic_coffee);
+                int fallbackRes = ImagePlaceholders.categoryFallback(product.getName(), product.getCategory(), null);
+                Glide.with(itemView.getContext())
+                    .load(fallbackRes)
+                    .placeholder(R.drawable.ic_coffee_placeholder)
+                    .error(R.drawable.ic_coffee_placeholder)
+                    .into(productImage);
             }
 
             itemView.setOnClickListener(v -> {
@@ -109,6 +114,15 @@ public class ProductGridAdapter extends RecyclerView.Adapter<ProductGridAdapter.
                     listener.onFavoriteClick(product, getAdapterPosition());
                 }
             });
+        }
+
+        private int pickFallbackDrawable(String nameRaw) { return R.drawable.ic_category_default; }
+
+        private String normalizeForSearch(String input) {
+            if (input == null) return "";
+            String lower = input.trim().toLowerCase(Locale.ROOT);
+            String normalized = java.text.Normalizer.normalize(lower, java.text.Normalizer.Form.NFD);
+            return normalized.replaceAll("\\p{InCombiningDiacriticalMarks}+", "");
         }
     }
 }

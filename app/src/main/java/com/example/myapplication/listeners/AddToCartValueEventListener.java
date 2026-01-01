@@ -32,16 +32,16 @@ public class AddToCartValueEventListener implements ValueEventListener {
                     .addOnSuccessListener(aVoid -> activity.showAddToCartSnackBar(product.getName()));
         } else {
             CartItem newItem = new CartItem(
-                    product.getId(),
-                    product.getName(),
-                    product.getPrice(),
-                    product.getImageUrl(),
-                    1,      // quantity
-                    null,   // size
-                    null,   // sugar
-                    null,   // ice
-                    null,   // toppings
-                    product.getCategoryName() // category
+                    product.getId(),    // productId
+                    product.getName(),  // productName
+                    product.getPrice(), // unitPrice
+                    1,                  // quantity
+                    product.getImageUrl(), // imageUrl
+                    product.getCategoryName(), // category
+                    "",                 // size
+                    "",                 // sugar
+                    "",                 // ice
+                    ""                  // toppings
             );
             cartItemRef.setValue(newItem)
                     .addOnSuccessListener(aVoid -> activity.showAddToCartSnackBar(product.getName()));

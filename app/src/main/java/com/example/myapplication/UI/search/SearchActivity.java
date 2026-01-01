@@ -39,7 +39,10 @@ public class SearchActivity extends AppCompatActivity implements ProductAdapter.
 
         Toolbar toolbar = findViewById(R.id.toolbar);
         setSupportActionBar(toolbar);
-        getSupportActionBar().setDisplayHomeAsUpEnabled(true);
+        if (getSupportActionBar() != null) {
+            getSupportActionBar().setDisplayHomeAsUpEnabled(true);
+            getSupportActionBar().setTitle("");
+        }
         toolbar.setNavigationOnClickListener(v -> onBackPressed());
 
         searchView = findViewById(R.id.searchView);

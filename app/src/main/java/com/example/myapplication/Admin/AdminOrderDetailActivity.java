@@ -30,6 +30,8 @@ import java.util.Arrays;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
+import java.util.HashMap;
+import java.util.Map;
 
 public class AdminOrderDetailActivity extends AppCompatActivity {
 
@@ -65,41 +67,39 @@ public class AdminOrderDetailActivity extends AppCompatActivity {
     private void updateUiForRole() {
         if (isAdmin) {
             binding.adminPanel.setVisibility(View.VISIBLE);
-            binding.btnReorder.setVisibility(View.GONE);
-            binding.btnCancelOrder.setVisibility(View.GONE);
-            binding.btnCompleteOrder.setVisibility(View.GONE);
         } else {
             binding.adminPanel.setVisibility(View.GONE);
-            binding.btnReorder.setVisibility(View.VISIBLE);
-            
-            String status = order.getStatus();
-            if (status == null) status = "";
-
-            // Cancel button logic: only "Đang xử lý" or "Pending"
-            if ("Đang xử lý".equalsIgnoreCase(status) || "Pending".equalsIgnoreCase(status)) {
-                binding.btnCancelOrder.setVisibility(View.VISIBLE);
-            } else {
-                binding.btnCancelOrder.setVisibility(View.GONE);
-            }
-
-            // Complete button logic: Show for "Đang giao", "Shipping" AND "Đang xử lý", "Pending"
-            // to match the list adapter logic and ensure it shows up during testing.
-            if ("Đang giao".equalsIgnoreCase(status) || "Shipping".equalsIgnoreCase(status) ||
-                "Đang xử lý".equalsIgnoreCase(status) || "Pending".equalsIgnoreCase(status)) {
-                binding.btnCompleteOrder.setVisibility(View.VISIBLE);
-            } else {
-                binding.btnCompleteOrder.setVisibility(View.GONE);
-            }
         }
     }
 
     private void setupUI() {
-        List<String> statusOptions = new ArrayList<>(Arrays.asList("Đang xử lý", "Đang giao", "Hoàn thành", "Đã hủy"));
+        // Chỉ giữ 3 trạng thái chuẩn
+        List<String> statusOptions = new ArrayList<>(Arrays.asList("Đang xử lý", "Hoàn thành", "Đã hủy"));
         ArrayAdapter<String> statusAdapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, statusOptions);
         statusAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         binding.spinnerStatus.setAdapter(statusAdapter);
 
-        int currentStatusPosition = statusAdapter.getPosition(order.getStatus());
+        // Chuẩn hóa trạng thái từ backend - Xóa hoàn toàn "Đang giao"
+        String normalizedStatus = order.getStatus();
+        if (normalizedStatus != null) {
+            if (normalizedStatus.equalsIgnoreCase("Processing") || 
+                normalizedStatus.equalsIgnoreCase("Đang giao") ||
+                normalizedStatus.equals("Đang giao")) {
+                normalizedStatus = "Đang xử lý";
+            } else if (normalizedStatus.equalsIgnoreCase("Confirmed")) {
+                // Gộp "Đã xác nhận" vào "Đang xử lý"
+                normalizedStatus = "Đang xử lý";
+            } else if (normalizedStatus.equalsIgnoreCase("Completed") || 
+                       normalizedStatus.equalsIgnoreCase("Hoàn thành")) {
+                normalizedStatus = "Hoàn thành";
+            } else if (normalizedStatus.equalsIgnoreCase("Cancelled") || 
+                       normalizedStatus.equalsIgnoreCase("Đã hủy")) {
+                normalizedStatus = "Đã hủy";
+            }
+            order.setStatus(normalizedStatus);
+        }
+
+        int currentStatusPosition = statusAdapter.getPosition(normalizedStatus);
         if (currentStatusPosition >= 0) {
             binding.spinnerStatus.setSelection(currentStatusPosition);
         }
@@ -115,9 +115,9 @@ public class AdminOrderDetailActivity extends AppCompatActivity {
 
         binding.tvOrderId.setText("#" + order.getOrderId().substring(0, Math.min(6, order.getOrderId().length())).toUpperCase());
         binding.tvOrderDate.setText(order.getFormattedDate());
-        binding.tvCustomerName.setText(order.getCustomerName());
-        binding.tvCustomerPhone.setText(order.getPhoneNumber());
-        binding.tvCustomerAddress.setText(order.getShippingAddress());
+        binding.etCustomerName.setText(order.getCustomerName());
+        binding.etCustomerPhone.setText(order.getPhoneNumber());
+        binding.etCustomerAddress.setText(order.getShippingAddress());
         binding.tvOrderTotal.setText(currencyFormat.format(order.getTotalAmount()));
     }
 
@@ -128,107 +128,60 @@ public class AdminOrderDetailActivity extends AppCompatActivity {
             String newStatus = binding.spinnerStatus.getSelectedItem().toString();
             updateOrderStatus(newStatus);
         });
-
-        binding.btnReorder.setOnClickListener(v -> reorderItems());
-
-        binding.btnCancelOrder.setOnClickListener(v -> showCancelConfirmationDialog());
-        
-        binding.btnCompleteOrder.setOnClickListener(v -> showCompleteConfirmationDialog());
-    }
-
-    private void showCancelConfirmationDialog() {
-        new AlertDialog.Builder(this)
-                .setTitle("Hủy đơn hàng")
-                .setMessage("Bạn có chắc chắn muốn hủy đơn hàng này không?")
-                .setPositiveButton("Có", (dialog, which) -> cancelOrder())
-                .setNegativeButton("Không", null)
-                .show();
-    }
-
-    private void showCompleteConfirmationDialog() {
-        new AlertDialog.Builder(this)
-                .setTitle("Xác nhận đã nhận hàng")
-                .setMessage("Bạn xác nhận đã nhận được hàng và muốn hoàn tất đơn hàng?")
-                .setPositiveButton("Đồng ý", (dialog, which) -> completeOrder())
-                .setNegativeButton("Hủy", null)
-                .show();
-    }
-
-    private void cancelOrder() {
-        setLoading(true);
-        ordersRef.child("status").setValue("Đã hủy")
-                .addOnSuccessListener(aVoid -> {
-                    setLoading(false);
-                    Toast.makeText(AdminOrderDetailActivity.this, "Đơn hàng đã được hủy thành công!", Toast.LENGTH_SHORT).show();
-                    order.setStatus("Đã hủy"); 
-                    updateUiForRole();
-                })
-                .addOnFailureListener(e -> {
-                    setLoading(false);
-                    Toast.makeText(AdminOrderDetailActivity.this, "Hủy đơn hàng thất bại: " + e.getMessage(), Toast.LENGTH_SHORT).show();
-                });
-    }
-
-    private void completeOrder() {
-        setLoading(true);
-        ordersRef.child("status").setValue("Hoàn thành")
-                .addOnSuccessListener(aVoid -> {
-                    setLoading(false);
-                    Toast.makeText(AdminOrderDetailActivity.this, "Đơn hàng đã hoàn thành!", Toast.LENGTH_SHORT).show();
-                    order.setStatus("Hoàn thành"); 
-                    updateUiForRole();
-                })
-                .addOnFailureListener(e -> {
-                    setLoading(false);
-                    Toast.makeText(AdminOrderDetailActivity.this, "Lỗi: " + e.getMessage(), Toast.LENGTH_SHORT).show();
-                });
-    }
-
-    private void reorderItems() {
-        FirebaseUser currentUser = FirebaseAuth.getInstance().getCurrentUser();
-        if (currentUser == null) {
-            Toast.makeText(this, "Vui lòng đăng nhập để đặt lại đơn hàng.", Toast.LENGTH_SHORT).show();
-            return;
-        }
-        if (order.getCartItems() == null || order.getCartItems().isEmpty()) {
-            Toast.makeText(this, "Đơn hàng này không có sản phẩm để đặt lại.", Toast.LENGTH_SHORT).show();
-            return;
-        }
-
-        setLoading(true);
-        DatabaseReference cartRef = FirebaseDatabase.getInstance().getReference("carts").child(currentUser.getUid());
-
-        for (CartItem item : order.getCartItems()) {
-            String cartItemId = cartRef.push().getKey();
-            if (cartItemId != null) {
-                cartRef.child(cartItemId).setValue(item);
-            }
-        }
-
-        setLoading(false);
-        Toast.makeText(this, "Đã thêm sản phẩm vào giỏ hàng!", Toast.LENGTH_LONG).show();
-        finish();
     }
 
     private void updateOrderStatus(String newStatus) {
+        // Lấy thông tin khách hàng từ EditText
+        String customerName = binding.etCustomerName.getText().toString().trim();
+        String customerPhone = binding.etCustomerPhone.getText().toString().trim();
+        String customerAddress = binding.etCustomerAddress.getText().toString().trim();
+
+        // Validate
+        if (customerName.isEmpty()) {
+            binding.etCustomerName.setError("Vui lòng nhập tên khách hàng");
+            binding.etCustomerName.requestFocus();
+            return;
+        }
+        if (customerPhone.isEmpty()) {
+            binding.etCustomerPhone.setError("Vui lòng nhập số điện thoại");
+            binding.etCustomerPhone.requestFocus();
+            return;
+        }
+        if (customerAddress.isEmpty()) {
+            binding.etCustomerAddress.setError("Vui lòng nhập địa chỉ");
+            binding.etCustomerAddress.requestFocus();
+            return;
+        }
+
         setLoading(true);
-        ordersRef.child("status").setValue(newStatus)
-                .addOnSuccessListener(aVoid -> {
+
+        Map<String, Object> updates = new HashMap<>();
+        updates.put("status", newStatus);
+        updates.put("customerName", customerName);
+        updates.put("phoneNumber", customerPhone);
+        updates.put("shippingAddress", customerAddress);
+
+        ordersRef.updateChildren(updates)
+                .addOnCompleteListener(task -> {
                     setLoading(false);
-                    Toast.makeText(AdminOrderDetailActivity.this, "Cập nhật trạng thái thành công!", Toast.LENGTH_SHORT).show();
-                    order.setStatus(newStatus);
-                })
-                .addOnFailureListener(e -> {
-                    setLoading(false);
-                    Toast.makeText(AdminOrderDetailActivity.this, "Cập nhật thất bại: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+                    if (task.isSuccessful()) {
+                        Toast.makeText(AdminOrderDetailActivity.this, "✅ Đã lưu thay đổi thành công!", Toast.LENGTH_SHORT).show();
+
+                        // Cập nhật object order
+                        order.setStatus(newStatus);
+                        order.setCustomerName(customerName);
+                        order.setPhoneNumber(customerPhone);
+                        order.setShippingAddress(customerAddress);
+
+                        finish();
+                    } else {
+                        Toast.makeText(AdminOrderDetailActivity.this, "❌ Cập nhật thất bại: " + task.getException().getMessage(), Toast.LENGTH_LONG).show();
+                    }
                 });
     }
 
     private void setLoading(boolean isLoading) {
         binding.progressBarDetail.setVisibility(isLoading ? View.VISIBLE : View.GONE);
         binding.btnUpdateStatus.setEnabled(!isLoading);
-        binding.btnReorder.setEnabled(!isLoading);
-        binding.btnCancelOrder.setEnabled(!isLoading);
-        binding.btnCompleteOrder.setEnabled(!isLoading);
     }
 }

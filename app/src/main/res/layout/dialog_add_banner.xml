@@ -16,7 +16,7 @@
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Chọn Banner Có Sẵn"
+            android:text="Nhập URL Banner"
             android:textSize="18sp"
             android:textStyle="bold"
             android:textColor="@color/brown_700"
@@ -26,15 +26,19 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Danh sách ảnh:"
+            android:text="URL Cloudinary:"
             android:textColor="#757575"
             android:layout_marginBottom="4dp"/>
 
-        <Spinner
-            android:id="@+id/spn_banner_select"
+        <EditText
+            android:id="@+id/et_banner_url"
             android:layout_width="match_parent"
             android:layout_height="48dp"
             android:background="@drawable/bg_button_outline_white"
+            android:hint="https://res.cloudinary.com/..."
+            android:inputType="textUri"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
             android:layout_marginBottom="16dp"/>
 
         <TextView

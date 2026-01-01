@@ -2,31 +2,34 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="176dp"
-    android:background="@color/colorPrimary"
+    android:background="#4E342E"
     android:gravity="bottom"
     android:orientation="vertical"
     android:padding="16dp"
     android:theme="@style/ThemeOverlay.AppCompat.Dark">
 
     <ImageView
-        android:id="@+id/imageView"
+        android:id="@+id/iv_admin_avatar"
         android:layout_width="64dp"
         android:layout_height="64dp"
         android:contentDescription="Admin Avatar"
-        android:src="@drawable/bg_circle_green_light" 
+        android:src="@drawable/ic_person" 
+        android:background="@drawable/bg_circle"
         android:padding="8dp"/>
 
     <TextView
+        android:id="@+id/tv_admin_name"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:text="Xin chào Admin"
+        android:layout_marginTop="16dp"
+        android:text="Admin Dashboard"
         android:textAppearance="@style/TextAppearance.AppCompat.Body1"
         android:textColor="@android:color/white"
+        android:textSize="18sp"
         android:textStyle="bold" />
 
     <TextView
-        android:id="@+id/textView"
+        android:id="@+id/tv_admin_email"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="admin@coffee.com"

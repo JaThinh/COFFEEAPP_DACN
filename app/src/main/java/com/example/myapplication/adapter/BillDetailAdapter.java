@@ -39,7 +39,7 @@ public class BillDetailAdapter extends RecyclerView.Adapter<BillDetailAdapter.Bi
     public void onBindViewHolder(@NonNull BillViewHolder holder, int position) {
         CartItem item = cartItems.get(position);
 
-        // Hiển thị tên món (Ưu tiên getProductName, fallback getName)
+        // Hiển thị tên món
         String productName = item.getProductName();
         if (productName == null) productName = item.getName();
         holder.tvProductName.setText(productName);
@@ -47,29 +47,18 @@ public class BillDetailAdapter extends RecyclerView.Adapter<BillDetailAdapter.Bi
         // Hiển thị số lượng
         holder.tvQuantity.setText("x" + item.getQuantity());
 
-        // Tính thành tiền (Đơn giá x Số lượng)
-        // Ưu tiên getUnitPrice, fallback getProductPrice
+        // Tính thành tiền = Đơn giá * Số lượng
         double price = item.getUnitPrice() > 0 ? item.getUnitPrice() : item.getProductPrice();
         double totalPrice = price * item.getQuantity();
         holder.tvTotalPrice.setText(decimalFormat.format(totalPrice));
 
-        // Load ảnh sản phẩm an toàn
-        // Ưu tiên getImageUrl, fallback placeholder
-        String imageUrl = item.getImageUrl();
-        // Nếu model CartItem cũ dùng int imageResId hoặc field khác, cần check thêm
-        // Ở đây giả định dùng String URL hoặc resource ID trong model CartItem chuẩn
-
-        if (imageUrl != null && !imageUrl.isEmpty()) {
-             Glide.with(context)
-                .load(imageUrl)
-                .placeholder(R.drawable.ic_coffee) // Placeholder khi đang load
-                .error(R.drawable.ic_coffee)       // Placeholder khi lỗi
-                .into(holder.imgProduct);
-        } else if (item.getImageResId() != 0) {
-             holder.imgProduct.setImageResource(item.getImageResId());
-        } else {
-             holder.imgProduct.setImageResource(R.drawable.ic_coffee);
-        }
+        // Load image from Cloudinary URL (preferred). Glide will show placeholder/error if URL is null/invalid.
+        String imgUrl = item.getImageUrl();
+        Glide.with(context)
+                .load(imgUrl)
+                .placeholder(R.drawable.ic_coffee)
+                .error(R.drawable.ic_coffee)
+                .into(holder.imgThumb);
     }
 
     @Override
@@ -78,12 +67,13 @@ public class BillDetailAdapter extends RecyclerView.Adapter<BillDetailAdapter.Bi
     }
 
     public static class BillViewHolder extends RecyclerView.ViewHolder {
-        ImageView imgProduct;
+        ImageView imgThumb;
         TextView tvProductName, tvQuantity, tvTotalPrice;
 
         public BillViewHolder(@NonNull View itemView) {
             super(itemView);
-            imgProduct = itemView.findViewById(R.id.imgProduct);
+            // Ánh xạ View
+            imgThumb = itemView.findViewById(R.id.imgProduct);
             tvProductName = itemView.findViewById(R.id.tvProductName);
             tvQuantity = itemView.findViewById(R.id.tvQuantity);
             tvTotalPrice = itemView.findViewById(R.id.tvTotalPrice);

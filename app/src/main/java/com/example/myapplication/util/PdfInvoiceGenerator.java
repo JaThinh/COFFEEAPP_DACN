@@ -3,8 +3,8 @@ package com.example.myapplication.util;
 import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
-import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.Typeface;
 import android.graphics.pdf.PdfDocument;
 import android.net.Uri;
 import android.os.Build;
@@ -39,9 +39,7 @@ public class PdfInvoiceGenerator {
         bindDataToView(context, view, order);
 
         // 3. Tính toán kích thước View để PDF không bị cắt
-        // A4 size in points (1 point = 1/72 inch)
-        int a4Width = 595;
-        int a4Height = 842;
+        int a4Width = 595; // A4 width in points
 
         view.measure(
                 View.MeasureSpec.makeMeasureSpec(a4Width, View.MeasureSpec.EXACTLY),
@@ -52,7 +50,6 @@ public class PdfInvoiceGenerator {
 
         // 4. Tạo PDF Document
         PdfDocument document = new PdfDocument();
-        // Đảm bảo chiều cao trang đủ chứa nội dung
         PdfDocument.PageInfo pageInfo = new PdfDocument.PageInfo.Builder(a4Width, measuredHeight, 1).create();
         PdfDocument.Page page = document.startPage(pageInfo);
         Canvas canvas = page.getCanvas();
@@ -74,24 +71,19 @@ public class PdfInvoiceGenerator {
         TextView txtPaymentMethod = view.findViewById(R.id.txtPaymentMethod);
         TableLayout layoutItems = view.findViewById(R.id.layoutItems);
 
-        // Định dạng tiền tệ
         NumberFormat currencyFormat = NumberFormat.getCurrencyInstance(new Locale("vi", "VN"));
 
-        // Điền thông tin chính
         txtBillId.setText("#" + order.getOrderId().substring(0, 6).toUpperCase());
         txtTime.setText(order.getFormattedDate());
         txtCustomer.setText(order.getCustomerName());
-        txtStoreName.setText("22 AUGUST COFFEE"); // Hardcoded as requested
+        txtStoreName.setText("22 AUGUST COFFEE");
         txtTotal.setText(currencyFormat.format(order.getTotalAmount()));
         txtPaymentMethod.setText(order.getPaymentMethod());
 
-        // Xóa các row mẫu (nếu có) trước khi thêm row mới
         layoutItems.removeAllViews();
         
-        // Thêm Header cho bảng
         addHeaderRow(context, layoutItems);
 
-        // Thêm danh sách sản phẩm
         if (order.getCartItems() != null) {
             for (CartItem item : order.getCartItems()) {
                 TableRow row = new TableRow(context);
@@ -135,7 +127,7 @@ public class PdfInvoiceGenerator {
     private static TextView createTextView(Context context, String text, int height, float weight) {
         TextView textView = new TextView(context);
         TableRow.LayoutParams params = new TableRow.LayoutParams(0, height, weight);
-        params.setMargins(0, 4, 0, 4); // Thêm khoảng cách dọc
+        params.setMargins(0, 4, 0, 4);
         textView.setLayoutParams(params);
         textView.setText(text);
         textView.setTextColor(context.getResources().getColor(android.R.color.black));
@@ -145,7 +137,7 @@ public class PdfInvoiceGenerator {
     
     private static TextView createHeaderTextView(Context context, String text, float weight) {
         TextView textView = createTextView(context, text, TableRow.LayoutParams.WRAP_CONTENT, weight);
-        textView.setTextAppearance(context, android.R.style.TextAppearance_DeviceDefault_Bold);
+        textView.setTypeface(textView.getTypeface(), Typeface.BOLD);
         return textView;
     }
 
@@ -155,7 +147,6 @@ public class PdfInvoiceGenerator {
 
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                // Dùng MediaStore cho Android 10+
                 ContentValues values = new ContentValues();
                 values.put(MediaStore.MediaColumns.DISPLAY_NAME, fileName);
                 values.put(MediaStore.MediaColumns.MIME_TYPE, "application/pdf");
@@ -170,18 +161,16 @@ public class PdfInvoiceGenerator {
                     document.writeTo(os);
                 }
             } else {
-                // Cách cũ cho Android < 10
                 File downloadsDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
                 File file = new File(downloadsDir, fileName);
                 try (FileOutputStream fos = new FileOutputStream(file)) {
                     document.writeTo(fos);
                 }
-                pdfUri = Uri.fromFile(file); // Uri cho cách cũ
+                pdfUri = Uri.fromFile(file); 
             }
             document.close();
             Toast.makeText(context, "Lưu hóa đơn thành công!", Toast.LENGTH_LONG).show();
 
-            // Mở file PDF ngay lập tức
             openPdf(context, pdfUri);
 
         } catch (IOException e) {

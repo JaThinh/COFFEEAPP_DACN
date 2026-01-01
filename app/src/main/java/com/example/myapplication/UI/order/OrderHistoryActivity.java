@@ -92,7 +92,7 @@ public class OrderHistoryActivity extends AppCompatActivity implements OrderHist
         binding.tabLayoutStatus.addTab(binding.tabLayoutStatus.newTab().setText("Tất cả"));
         binding.tabLayoutStatus.addTab(binding.tabLayoutStatus.newTab().setText("Đang xử lý"));
         binding.tabLayoutStatus.addTab(binding.tabLayoutStatus.newTab().setText("Hoàn thành"));
-        // XÓA: binding.tabLayoutStatus.addTab(binding.tabLayoutStatus.newTab().setText("Đã hủy"));
+        binding.tabLayoutStatus.addTab(binding.tabLayoutStatus.newTab().setText("Đã hủy"));
 
         binding.tabLayoutStatus.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
             @Override
@@ -118,13 +118,18 @@ public class OrderHistoryActivity extends AppCompatActivity implements OrderHist
                 boolean match = false;
                 switch (statusTab) {
                     case "Đang xử lý":
-                        match = "Pending".equalsIgnoreCase(orderStatus) || "Đang xử lý".equalsIgnoreCase(orderStatus);
+                        match = "Pending".equalsIgnoreCase(orderStatus) ||
+                                "Processing".equalsIgnoreCase(orderStatus) ||
+                                "Confirmed".equalsIgnoreCase(orderStatus) ||
+                                "Đang xử lý".equalsIgnoreCase(orderStatus) ||
+                                "Đã xác nhận".equalsIgnoreCase(orderStatus);
                         break;
-                    // Removed "Đang giao" case
                     case "Hoàn thành":
                         match = "Completed".equalsIgnoreCase(orderStatus) || "Hoàn thành".equalsIgnoreCase(orderStatus);
                         break;
-                    // XÓA case "Đã hủy"
+                    case "Đã hủy":
+                        match = "Cancelled".equalsIgnoreCase(orderStatus) || "Đã hủy".equalsIgnoreCase(orderStatus);
+                        break;
                 }
                 if (match) {
                     filteredList.add(order);
@@ -159,9 +164,25 @@ public class OrderHistoryActivity extends AppCompatActivity implements OrderHist
                     fullOrderList.clear();
                     if (snapshot.exists()) {
                         for (DataSnapshot orderSnapshot : snapshot.getChildren()) {
-                            Order order = orderSnapshot.getValue(Order.class);
-                            if (order != null) {
-                                fullOrderList.add(order);
+                            try {
+                                if (orderSnapshot == null) continue;
+                                Object raw = orderSnapshot.getValue();
+                                if (raw instanceof String || raw instanceof Number || raw instanceof Boolean) {
+                                    continue;
+                                }
+                                if (!orderSnapshot.hasChildren()) {
+                                    continue;
+                                }
+
+                                Order order = orderSnapshot.getValue(Order.class);
+                                if (order != null) {
+                                    if (order.getOrderId() == null || order.getOrderId().isEmpty()) {
+                                        order.setOrderId(orderSnapshot.getKey());
+                                    }
+                                    fullOrderList.add(order);
+                                }
+                            } catch (Exception e) {
+                                // minimize log spam
                             }
                         }
                         Collections.reverse(fullOrderList);

@@ -41,15 +41,21 @@ public class TopSellingAdapter extends RecyclerView.Adapter<TopSellingAdapter.Vi
         NumberFormat formatter = NumberFormat.getCurrencyInstance(new Locale("vi", "VN"));
         holder.tvPrice.setText(formatter.format(product.getPrice()));
 
-        // SỬA LỖI GLIDE
-        if (product.getImageUrl() != null && !product.getImageUrl().isEmpty()) {
+        // URL-only image loading with Cloudinary fallback
+        String imageUrl = product.getProductImageUrl();
+        if (imageUrl != null && !imageUrl.isEmpty() && (imageUrl.startsWith("http") || imageUrl.contains("cloudinary.com"))) {
             Glide.with(holder.itemView.getContext())
-                    .load(product.getImageUrl())
+                    .load(imageUrl)
                     .placeholder(R.drawable.ic_coffee_placeholder)
                     .error(R.drawable.ic_coffee_placeholder)
                     .into(holder.imgProduct);
         } else {
-            holder.imgProduct.setImageResource(R.drawable.ic_coffee_placeholder);
+            String fallbackUrl = pickFallbackImageUrl(product);
+            Glide.with(holder.itemView.getContext())
+                    .load(fallbackUrl)
+                    .placeholder(R.drawable.ic_coffee_placeholder)
+                    .error(R.drawable.ic_coffee_placeholder)
+                    .into(holder.imgProduct);
         }
         
         holder.tvRank.setText("#" + (position + 1));
@@ -79,11 +85,29 @@ public class TopSellingAdapter extends RecyclerView.Adapter<TopSellingAdapter.Vi
 
         public ViewHolder(@NonNull View itemView) {
             super(itemView);
-            imgProduct = itemView.findViewById(R.id.img_product);
-            tvName = itemView.findViewById(R.id.tv_product_name);
-            tvSold = itemView.findViewById(R.id.tv_sold_count);
-            tvPrice = itemView.findViewById(R.id.tv_product_price);
-            tvRank = itemView.findViewById(R.id.tv_rank);
+            imgProduct = itemView.findViewById(R.id.ivProductImage);
+            tvName = itemView.findViewById(R.id.tvProductName);
+            tvSold = itemView.findViewById(R.id.tvQuantitySold);
+            tvPrice = itemView.findViewById(R.id.tvPrice);
+            tvRank = itemView.findViewById(R.id.tvRank);
         }
+    }
+
+    private String pickFallbackImageUrl(@NonNull com.example.myapplication.model.Product product) {
+        String name = normalizeForSearch(product.getName());
+        String category = normalizeForSearch(product.getCategoryName());
+        if (name.contains("tra sua") || category.contains("tra sua")) return "https://res.cloudinary.com/dqdexwjxg/image/upload/v1766145086/ic_milktea_noaaqo.png";
+        if (name.contains("tra") || category.contains("tra")) return "https://res.cloudinary.com/dqdexwjxg/image/upload/v1766145097/ic_tea_image_1_vrela1.png";
+        if (name.contains("nuoc") || name.contains("ep") || name.contains("juice") || category.contains("nuoc")) return "https://res.cloudinary.com/dqdexwjxg/image/upload/v1766145097/ic_juice_u9ta8m.png";
+        if (name.contains("banh") || name.contains("cake") || category.contains("banh")) return "https://res.cloudinary.com/dqdexwjxg/image/upload/v1766145062/ic_cake_1_wosmwi.png";
+        if (name.contains("ca phe") || category.contains("ca phe")) return "https://res.cloudinary.com/dqdexwjxg/image/upload/v1766145075/ic_coffee_teyxac.png";
+        return "https://res.cloudinary.com/dqdexwjxg/image/upload/v1766145104/ic_placeholder5_fusgyj.png";
+    }
+
+    private String normalizeForSearch(String input) {
+        if (input == null) return "";
+        String lower = input.trim().toLowerCase(Locale.ROOT);
+        String normalized = java.text.Normalizer.normalize(lower, java.text.Normalizer.Form.NFD);
+        return normalized.replaceAll("\\p{InCombiningDiacriticalMarks}+", "");
     }
 }

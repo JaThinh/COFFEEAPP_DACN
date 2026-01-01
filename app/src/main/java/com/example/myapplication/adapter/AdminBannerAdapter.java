@@ -45,22 +45,40 @@ public class AdminBannerAdapter extends RecyclerView.Adapter<AdminBannerAdapter.
         Context context = holder.itemView.getContext();
         
         // Load image (support both drawable resource name and URL)
-        int resourceId = context.getResources().getIdentifier(banner.getImageUrl(), "drawable", context.getPackageName());
-        if (resourceId != 0) {
-            Glide.with(context)
-                    .load(resourceId)
-                    .placeholder(R.drawable.ic_image_placeholder)
-                    .error(R.drawable.ic_image_placeholder)
-                    .into(holder.imgBanner);
+        // Check if imageURL is a valid URL or a resource name
+        String imageUrl = banner.getImageUrl();
+        if (imageUrl != null && !imageUrl.isEmpty()) {
+            if (imageUrl.startsWith("http")) {
+                Glide.with(context)
+                        .load(imageUrl)
+                        .placeholder(R.drawable.ic_image_placeholder)
+                        .error(R.drawable.ic_image_placeholder)
+                        .into(holder.imgBanner);
+            } else {
+                int resourceId = context.getResources().getIdentifier(imageUrl, "drawable", context.getPackageName());
+                if (resourceId != 0) {
+                    Glide.with(context)
+                            .load(resourceId)
+                            .placeholder(R.drawable.ic_image_placeholder)
+                            .error(R.drawable.ic_image_placeholder)
+                            .into(holder.imgBanner);
+                } else {
+                    // Try loading as a file path/URI string when not a URL or drawable name
+                    Glide.with(context)
+                            .load(imageUrl)
+                            .placeholder(R.drawable.ic_image_placeholder)
+                            .error(R.drawable.ic_image_placeholder)
+                            .into(holder.imgBanner);
+                }
+            }
         } else {
-             Glide.with(context)
-                    .load(banner.getImageUrl())
-                    .placeholder(R.drawable.ic_image_placeholder)
-                    .error(R.drawable.ic_image_placeholder)
-                    .into(holder.imgBanner);
+            // No image information available -> set placeholder
+            holder.imgBanner.setImageResource(R.drawable.ic_image_placeholder);
         }
 
-        holder.btnDelete.setOnClickListener(v -> listener.onDeleteClick(banner));
+        if (holder.btnDelete != null) {
+            holder.btnDelete.setOnClickListener(v -> listener.onDeleteClick(banner));
+        }
     }
 
     @Override
@@ -79,7 +97,7 @@ public class AdminBannerAdapter extends RecyclerView.Adapter<AdminBannerAdapter.
         public BannerViewHolder(@NonNull View itemView) {
             super(itemView);
             imgBanner = itemView.findViewById(R.id.img_banner);
-            btnDelete = itemView.findViewById(R.id.btn_delete);
+            btnDelete = itemView.findViewById(R.id.btn_delete_banner);
         }
     }
 }

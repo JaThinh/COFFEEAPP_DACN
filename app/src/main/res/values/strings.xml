@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Aura Cafe</string>
-    <string name="app_name_branded">☕ Aura Cafe ☕</string>
+    <string name="app_name">Aura Coffee</string>
+    <string name="app_name_branded">☕ Aura Coffee ☕</string>
     <string name="quantity_display">x%d</string>
     <string name="category_name_hint">Nhập tên danh mục</string>
     <string name="add_category_button">Thêm danh mục</string>
@@ -16,10 +16,24 @@
     <string name="action_more">Tùy chọn thêm</string>
     <string name="action_notification">Thông báo</string>
     <string name="action_favorite">Yêu thích</string>
-    <string name="search_hint">Tìm kiếm sản phẩm...</string>
+    <string name="search_hint">Tìm kiếm Aura Coffee...</string>
     <string name="category_title">Danh mục</string>
-    <string name="popular_title">Phổ biến</string>
+    <string name="popular_title">Phổ biến tại Aura</string>
     <string name="view_all">Xem tất cả</string>
     <string name="cart_description">Giỏ hàng</string>
-    <string name="chatbot_description">Chatbot AI</string>
+    <string name="chatbot_description">Aura Chatbot</string>
+    <string name="action_delete_banner">Xóa banner</string>
+
+    <!-- Navigation Drawer -->
+    <string name="navigation_drawer_open">Open navigation drawer</string>
+    <string name="navigation_drawer_close">Close navigation drawer</string>
+
+    <!-- Product Admin -->
+    <string name="add_product_description">Thêm món mới</string>
+    <string name="fab_add_product">Thêm món mới</string>
+
+    <!-- Admin orders accessibility -->
+    <string name="tab_layout_orders">Danh sách đơn hàng</string>
+    <string name="admin_orders_title">Quản lí đơn hàng</string>
+
 </resources>

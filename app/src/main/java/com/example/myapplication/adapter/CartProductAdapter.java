@@ -97,14 +97,14 @@ public class CartProductAdapter extends RecyclerView.Adapter<CartProductAdapter.
 
         public CartProductViewHolder(@NonNull View itemView) {
             super(itemView);
-            productImage = itemView.findViewById(R.id.iv_product_image);
-            productName = itemView.findViewById(R.id.tv_product_name);
-            productOptions = itemView.findViewById(R.id.tv_product_options);
-            quantity = itemView.findViewById(R.id.tv_quantity);
-            productPrice = itemView.findViewById(R.id.tv_product_price);
-            minusButton = itemView.findViewById(R.id.btn_minus);
-            plusButton = itemView.findViewById(R.id.btn_plus);
-            deleteButton = itemView.findViewById(R.id.btn_delete_item);
+            productImage = itemView.findViewById(R.id.imgProduct);
+            productName = itemView.findViewById(R.id.tvProductName);
+            productOptions = itemView.findViewById(R.id.tvProductOptions);
+            quantity = itemView.findViewById(R.id.tvQuantity);
+            productPrice = itemView.findViewById(R.id.tvPrice);
+            minusButton = itemView.findViewById(R.id.btnMinus);
+            plusButton = itemView.findViewById(R.id.btnPlus);
+            deleteButton = itemView.findViewById(R.id.btnRemove);
         }
     }
 }

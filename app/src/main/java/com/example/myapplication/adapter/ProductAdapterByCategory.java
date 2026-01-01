@@ -11,6 +11,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.bumptech.glide.Glide;
 import com.example.myapplication.R;
 import com.example.myapplication.model.Product;
+import com.example.myapplication.util.ImagePlaceholders;
 import java.text.NumberFormat;
 import java.util.List;
 import java.util.Locale;
@@ -70,15 +71,34 @@ public class ProductAdapterByCategory extends RecyclerView.Adapter<ProductAdapte
             NumberFormat formatter = NumberFormat.getCurrencyInstance(new Locale("vi", "VN"));
             productPrice.setText(formatter.format(product.getPrice()));
 
-            Glide.with(itemView.getContext())
-                    .load(product.getImageUrl())
-                    .into(productImage);
+            String imageUrl = product.getProductImageUrl();
+            if (imageUrl != null) imageUrl = imageUrl.trim();
+            boolean looksLikeUrl = imageUrl != null && !imageUrl.isEmpty() && (imageUrl.startsWith("http") || imageUrl.contains("cloudinary.com"));
+            if (looksLikeUrl) {
+                Glide.with(itemView.getContext())
+                        .load(imageUrl)
+                        .placeholder(R.drawable.ic_coffee_placeholder)
+                        .error(R.drawable.ic_coffee_placeholder)
+                        .into(productImage);
+            } else {
+                int fallbackRes = ImagePlaceholders.categoryFallback(product.getName(), product.getCategoryName(), product.getCategoryId());
+                Glide.with(itemView.getContext())
+                        .load(fallbackRes)
+                        .placeholder(R.drawable.ic_coffee_placeholder)
+                        .error(R.drawable.ic_coffee_placeholder)
+                        .into(productImage);
+            }
 
-            itemView.setOnClickListener(v -> {
-                if (getAdapterPosition() != RecyclerView.NO_POSITION) {
-                    listener.onProductClick(product, productImage);
-                }
-            });
+            itemView.setOnClickListener(v -> listener.onProductClick(product, productImage));
+        }
+
+        private int pickFallbackDrawable(@NonNull Product product) { return R.drawable.ic_category_default; }
+
+        private String normalizeForSearch(String input) {
+            if (input == null) return "";
+            String lower = input.trim().toLowerCase(Locale.ROOT);
+            String normalized = java.text.Normalizer.normalize(lower, java.text.Normalizer.Form.NFD);
+            return normalized.replaceAll("\\p{InCombiningDiacriticalMarks}+", "");
         }
     }
 }

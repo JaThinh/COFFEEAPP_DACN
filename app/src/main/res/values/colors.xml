@@ -1,65 +1,56 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Premium Coffee Theme Color Palette -->
-    <color name="premium_background">#FAF7F0</color>
-    <color name="premium_text_main">#3E2723</color>
-    <color name="premium_accent">#D97706</color>
+    <color name="purple_200">#FFBB86FC</color>
+    <color name="purple_500">#FF6200EE</color>
+    <color name="purple_700">#FF3700B3</color>
+    <color name="teal_200">#FF03DAC5</color>
+    <color name="teal_700">#FF018786</color>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+    <color name="transparent">#00000000</color> 
+    <color name="colorPrimary">#4E342E</color>
+    <color name="colorPrimaryVariant">#3E2723</color>
+    <color name="colorOnPrimary">#FFFFFF</color>
+    <color name="colorSecondary">#D7CCC8</color>
+    <color name="colorSecondaryVariant">#A1887F</color>
+    <color name="colorOnSecondary">#000000</color>
 
-    <!-- Primary Brand Colors (Brown Tones) -->
-    <color name="brown_700">#4E342E</color> <!-- Dark, rich coffee brown -->
-    <color name="brown_500">#6D4C41</color> <!-- Main, warm coffee brown -->
-    <color name="brown_200">#A1887F</color> <!-- Lighter brown for accents -->
-
-    <!-- Accent Colors (Amber/Gold Tones) -->
-    <color name="amber_700">#FFA000</color> <!-- Darker, rich amber -->
-    <color name="amber_500">#FFC107</color> <!-- Main accent amber -->
-    <color name="gold">#FFB300</color> <!-- Added for rating star -->
-
-    <!-- Background and Surface Colors -->
-    <color name="cream_bg">#FDF8F2</color> <!-- Warm, off-white background -->
-    <color name="white_surface">#FFFFFF</color> <!-- For cards and dialogs -->
-
-    <!-- Text Colors -->
-    <color name="text_primary">#333333</color> <!-- Dark gray for main text -->
-    <color name="text_secondary">#757575</color> <!-- Lighter gray for subtext -->
-
-    <!-- General Colors (Legacy/Compatibility) -->
-    <color name="black">#000000</color>
-    <color name="white">#FFFFFF</color>
-    <color name="coffee_brown">@color/brown_500</color>
-    <color name="colorPrimary">@color/brown_500</color>
-
-    <!-- Status Colors for Order History etc. -->
-    <color name="status_completed">#4CAF50</color>  <!-- Green -->
-    <color name="status_processing">#2196F3</color> <!-- Blue -->
-    <color name="status_pending">@color/amber_500</color>
-    <color name="status_cancelled">#F44336</color>  <!-- Red -->
-
-    <!-- Legacy/Alias Colors for Selectors -->
-    <color name="grey">@color/text_secondary</color>
-    <color name="orange">@color/amber_500</color>
-    <color name="orange_500">#FF9800</color>
+    <color name="coffee_brown">#4E342E</color>  
+    <color name="brown_500">#795548</color>     
+    <color name="brown_700">#5D4037</color>     
+    <color name="orange">#FF9800</color>        
+    <color name="premium_accent">#FFD700</color> 
     
-    <!-- FIX: Add missing colors from build error -->
-    <color name="purple_500">@color/brown_500</color> <!-- Alias to primary brand color -->
-    <color name="red">#F44336</color>
+    <!-- Status Colors - Coffee Theme Personalized -->
+    <color name="status_pending">#D4AF37</color>       <!-- Gold/Vàng kim - Chờ xác nhận (Premium feel) -->
+    <color name="status_processing">#8B4513</color>    <!-- Saddle Brown - Đang pha chế (Coffee color) -->
+    <color name="status_completed">#2E7D32</color>     <!-- Dark Green - Hoàn thành (Natural coffee leaf) -->
+    <color name="status_cancelled">#757575</color>     <!-- Gray 600 - Đã hủy (Neutral) -->
+    
+    <color name="red">#F44336</color>               
+    <color name="grey">#808080</color>              
+    <color name="green_light_bg">#E8F5E9</color>    
+    <color name="text_primary">#212121</color>      
+    <color name="text_secondary">#757575</color>    
+    <color name="blue_btn_bg_color">#2196F3</color>
 
-    <!-- Shimmer placeholder color -->
+    <!-- Missing Colors Fix -->
+    <color name="model_bubble_color">#E0E0E0</color> <!-- Light Grey for incoming messages -->
+    <color name="user_bubble_color">#4E342E</color>  <!-- Brown for outgoing messages -->
+    <color name="placeholder_bg">#EEEEEE</color>     <!-- Very light grey for placeholders -->
+    <color name="amber_500">#FFC107</color>          <!-- Material Amber 500 -->
+    <color name="main_background">#F5F5F5</color>    <!-- Light Grey background -->
+    <color name="header_color">#5D4037</color>       <!-- Matching primary color to brown_700 -->
+    <color name="premium_background">#FFF8E1</color> <!-- Very light amber/cream -->
+    <color name="grey_400">#BDBDBD</color>           <!-- Material Grey 400 -->
+    <color name="background_beige">#F5F5DC</color>   <!-- Beige -->
+    <color name="cream_bg">#FFFDD0</color>           <!-- Cream -->
+    <color name="premium_text_main">#FFD700</color>
     <color name="shimmer_placeholder">#E0E0E0</color>
-    <color name="placeholder_bg">#E0E0E0</color>
-
-    <!-- FIX: Add missing 'green' color as requested -->
-    <color name="green">#4CAF50</color>
-    
-    <!-- Added from error -->
-    <color name="grey_400">#BDBDBD</color>
-
-    <!-- Chat Bubble Colors -->
-    <color name="user_bubble_color">#2196F3</color>
-    <color name="model_bubble_color">#F0F0F0</color> <!-- Light grey for bot messages -->
-
-    <!-- Requested missing colors -->
-    <color name="background_beige">#FDF8F2</color>
-    <color name="green_success">#4CAF50</color>
+    <color name="card_bg">#FFFFFF</color>
+    <color name="price_color">#2E7D32</color>        <!-- Darker Green 800 for better visibility -->
+    <color name="text_title">#212121</color>
+    <color name="text_price">#2E7D32</color>
+    <color name="orange_500">#FF9800</color>
 
 </resources>

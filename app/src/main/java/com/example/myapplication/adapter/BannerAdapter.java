@@ -66,19 +66,18 @@ public class BannerAdapter extends RecyclerView.Adapter<BannerAdapter.BannerView
             String imageUrl = banner.getImageUrl();
             Context context = itemView.getContext();
 
-            if (imageUrl.startsWith("http")) {
-                // Load từ URL (Firebase Storage)
+            if (imageUrl != null && !imageUrl.isEmpty() && (imageUrl.startsWith("http") || imageUrl.contains("cloudinary.com"))) {
                 Glide.with(context)
                         .load(imageUrl)
                         .placeholder(R.drawable.ic_coffee_placeholder)
+                        .error(R.drawable.ic_coffee_placeholder)
                         .into(imgBanner);
             } else {
-                // Load từ Drawable Resource (Offline)
-                int resourceId = context.getResources().getIdentifier(imageUrl, "drawable", context.getPackageName());
-                if (resourceId != 0) {
-                    imgBanner.setImageResource(resourceId);
+                // Backward compatible: treat value as drawable resource name
+                int resId = context.getResources().getIdentifier(imageUrl, "drawable", context.getPackageName());
+                if (resId != 0) {
+                    imgBanner.setImageResource(resId);
                 } else {
-                    // Fallback nếu không tìm thấy resource
                     imgBanner.setImageResource(R.drawable.ic_coffee_placeholder);
                 }
             }
